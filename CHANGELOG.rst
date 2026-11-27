@@ -288,6 +288,10 @@ Fixed
   class given as a subclass spec for ``Any`` raised an exception,
   ``instantiate`` didn't fail and the code got a ``Namespace`` (`#1047
   <https://github.com/mauvilsa/jsonargparse/pull/1047>`__).
+- With ``unset_sentinel=True``, ``None`` in some unions with ``None``, e.g.
+  ``Union[Path, None]``, was dumped as text instead of ``null``, so the dump
+  could not be loaded back (`#1044
+  <https://github.com/mauvilsa/jsonargparse/pull/1044>`__).
 
 Changed
 ^^^^^^^
