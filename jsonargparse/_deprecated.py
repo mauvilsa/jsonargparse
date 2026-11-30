@@ -877,7 +877,8 @@ class ParserDeprecations:
 
     @deprecated("""
         ``ArgumentParser.merge_config`` was deprecated in v4.50.0 and will be
-        removed in v5.0.0. There is no replacement since this is for internal use.
+        removed in v5.0.0. Instead use ``parser.parse_object(a, namespace=b,
+        defaults=False, env=False)``, which also validates the result.
     """)
     def merge_config(self, cfg_from: Namespace, cfg_to: Namespace) -> Namespace:
         from ._util import merge_config
@@ -1201,15 +1202,12 @@ instantiate_subclass_spec_in_any_message = """
 """
 
 
-def unset_instantiate_subclass_spec_in_any() -> bool:
-    """Value used for the ``instantiate_subclass_spec_in_any`` setting when it is unset.
+def deprecation_warning_instantiate_subclass_spec_in_any() -> None:
+    """Warns when instantiating a subclass spec because ``instantiate_subclass_spec_in_any`` is unset.
 
-    Remove in v5.0.0, changing the default of the setting from ``None`` to
-    ``False``, and thus making ``_typehints.instantiate_subclass_spec_in_any``
-    only get the setting.
+    Remove in v5.0.0, changing the default of the setting from ``None`` to ``False``.
     """
     deprecation_warning("instantiate_subclass_spec_in_any", instantiate_subclass_spec_in_any_message)
-    return True
 
 
 def import_paths_not_enforced(path: str, message: str) -> None:

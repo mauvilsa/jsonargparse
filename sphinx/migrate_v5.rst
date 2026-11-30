@@ -25,6 +25,12 @@ approach is:
    warn when the variable is set to ``all``. Always use ``all`` to see
    everything that needs updating.
 
+.. note::
+
+   ``LightningCLI`` in Lightning 2.6 calls methods removed in v5, e.g.
+   ``add_instantiator``, so keep ``jsonargparse<5`` until a Lightning release
+   supports v5.
+
 
 Breaking changes summary
 ------------------------
@@ -60,7 +66,10 @@ changes:
   but no default, and — when ``fail_untyped=False`` — a required parameter with
   no type annotation, are no longer silently made optional with default
   ``None``; they remain required. Give such parameters an explicit default if
-  optional is intended. Warns only with
+  optional is intended. By default a required parameter can't be given
+  ``null``; to accept it, use ``set_parsing_settings(unset_sentinel=True)``, see
+  :ref:`unset-values`. Set it only after moving to v5, since in v4 a missing
+  parameter would get :obj:`.Unset`. Warns only with
   ``JSONARGPARSE_DEPRECATION_WARNINGS=all``.
 - **The working directory is no longer changed while loading configs.** Gives no
   deprecation warning. Relative paths in a config file are still resolved with
@@ -85,6 +94,11 @@ changes:
   instead of the parsed namespace. Call it, e.g. ``init.fn()`` instead of
   ``fn(**init.fn)``, or in v5 give ``instantiate=False`` to keep the namespace.
   Warns only with ``JSONARGPARSE_DEPRECATION_WARNINGS=all``.
+- **Constructor exceptions are raised as is.** Gives no deprecation warning. An
+  exception raised by the ``__init__`` of a class during ``instantiate`` is no
+  longer reported as not validating against the union subtypes, or as a problem
+  with the class_path. Remove code that unwraps ``__cause__`` or matches those
+  messages, and catch the original exception.
 - **Abbreviated options are disabled.** ``allow_abbrev`` defaults to ``False``,
   so e.g. ``--max`` no longer matches ``--max_epochs``. Use full option names,
   or keep abbreviations with ``allow_abbrev=True`` in the parser, which also
@@ -184,7 +198,8 @@ Parser methods
    * - ``parser.add_instantiator(fn, cls)``
      - ``parser.instantiate(cfg, instantiators=[(fn, cls, True)])``
    * - ``parser.merge_config(a, b)``
-     - No replacement (was internal API).
+     - ``parser.parse_object(a, namespace=b, defaults=False, env=False)``
+       (also validates)
 
 
 Renamed parameters
@@ -402,8 +417,8 @@ arbitrary code. Both give a deprecation warning in v4.
 and ``init_args`` given for a type that accepts any value, i.e. ``Any``,
 ``object``, ``Unvalidated<...>`` or an untyped parameter when
 ``fail_untyped=False``, is currently imported and instantiated by
-``instantiate``. In v5 it is kept as is, so that the code that receives it
-decides whether to instantiate it. Get the v5 behavior in v4 with:
+``instantiate``. In v5 it is kept as the given dict, so that the code that
+receives it decides whether to instantiate it. Get the v5 behavior in v4 with:
 
 .. code-block:: python
 
@@ -475,6 +490,7 @@ Miscellaneous
 - **``ruyaml`` optional dependency** is replaced by ``ruamel``. Update your
   extras install: ``pip install "jsonargparse[ruyaml]"`` → ``pip install
   "jsonargparse[ruamel]"``.
+- **``omegaconf``** 2.4.0 or newer is required for the omegaconf parser modes.
 - **``ParserError``** is removed. It was an alias of ``argparse.ArgumentError``,
   use that instead.
 - **``null_logger``** is removed. There is no replacement since it is a logging
@@ -482,3 +498,6 @@ Miscellaneous
 - **Importing from internal module paths** (e.g. ``jsonargparse.core``,
   ``jsonargparse.actions``, ``jsonargparse.typehints``) no longer works. Import
   only from the public API (``jsonargparse`` and ``jsonargparse.typing``).
+  Warning filters on ``jsonargparse._deprecated.JsonargparseDeprecationWarning``,
+  e.g. in pytest's ``filterwarnings``, fail with "Failed to import filter
+  module". Remove them, since the deprecations they silence are gone.

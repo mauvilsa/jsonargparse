@@ -393,7 +393,7 @@ class SignatureArguments(LoggerProperty):
                         deprecation_warning(
                             "signature_optional_parameter_without_default",
                             "Optional type parameters without a default are currently not required. "
-                            "In v5 they will be required.",
+                            "In v5 they will be required, accepting null only with unset_sentinel=True.",
                             stacklevel=4,
                         )
                     unset_sentinel = get_parsing_setting("unset_sentinel")

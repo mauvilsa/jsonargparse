@@ -2699,27 +2699,25 @@ def subclasses_disabled_remove_class_path(value):
     return value
 
 
-def instantiate_subclass_spec_in_any() -> bool:
-    """Whether a subclass spec given as value for a type that accepts any value is instantiated."""
-    setting = get_parsing_setting("instantiate_subclass_spec_in_any")
-    if setting is None:  # remove in v5.0.0, when the setting default becomes False
-        from ._deprecated import unset_instantiate_subclass_spec_in_any
-
-        setting = unset_instantiate_subclass_spec_in_any()
-    return setting
-
-
-def adapt_classes_any(val, typehint, serialize, instantiate_classes, sub_add_kwargs, logger=None):
+def adapt_classes_any(val, typehint, serialize, instantiate_classes, sub_add_kwargs, logger=None, keep_spec=None):
+    if keep_spec is None:
+        keep_spec = get_parsing_setting("instantiate_subclass_spec_in_any") is False
     if is_subclass_spec(val):
-        if instantiate_classes and not instantiate_subclass_spec_in_any():
+        if keep_spec:  # kept as given, thus not converted, so only validated when required
+            if get_parsing_setting("validate_subclass_spec_in_any"):
+                adapt_classes_any(deepcopy(val), typehint, False, False, sub_add_kwargs, logger, keep_spec=False)
             return val
+        if instantiate_classes and get_parsing_setting("instantiate_subclass_spec_in_any") is None:
+            from ._deprecated import deprecation_warning_instantiate_subclass_spec_in_any
+
+            deprecation_warning_instantiate_subclass_spec_in_any()
         orig_val = val
         val = subclass_spec_as_namespace(val)
         init_args = val.get("init_args")
         if init_args and not instantiate_classes:
             for subkey, subval in init_args.items(branches=True, nested=False):
                 init_args[subkey] = adapt_classes_any(
-                    subval, typehint, serialize, instantiate_classes, sub_add_kwargs, logger
+                    subval, typehint, serialize, instantiate_classes, sub_add_kwargs, logger, keep_spec
                 )
             val["init_args"] = init_args
         try:
@@ -2733,10 +2731,14 @@ def adapt_classes_any(val, typehint, serialize, instantiate_classes, sub_add_kwa
             return orig_val
     elif isinstance(val, list):
         for num, subval in enumerate(val):
-            val[num] = adapt_classes_any(subval, typehint, serialize, instantiate_classes, sub_add_kwargs, logger)
+            val[num] = adapt_classes_any(
+                subval, typehint, serialize, instantiate_classes, sub_add_kwargs, logger, keep_spec
+            )
     elif isinstance(val, dict):
         for key, subval in val.items():
-            val[key] = adapt_classes_any(subval, typehint, serialize, instantiate_classes, sub_add_kwargs, logger)
+            val[key] = adapt_classes_any(
+                subval, typehint, serialize, instantiate_classes, sub_add_kwargs, logger, keep_spec
+            )
     return val
 
 
@@ -2755,7 +2757,7 @@ def validate_subclass_spec_in_mapping(val, typehint, subtypehints, sub_add_kwarg
         return
     if subtypehints is not None and not accepts_any_value(subtypehints[1]):
         return
-    adapt_classes_any(deepcopy(val), typehint, False, False, sub_add_kwargs, logger)
+    adapt_classes_any(deepcopy(val), typehint, False, False, sub_add_kwargs, logger, keep_spec=False)
 
 
 def union_subtype_sort_key(subtype) -> int:

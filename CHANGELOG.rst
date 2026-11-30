@@ -22,12 +22,25 @@ Added
   ``init_args`` given before are kept or discarded (`#1037
   <https://github.com/mauvilsa/jsonargparse/pull/1037>`__).
 
+Fixed
+^^^^^
+- With ``instantiate_subclass_spec_in_any=False``, a subclass spec given for a
+  type that accepts any value, e.g. ``Any``, reaching the code as a
+  ``Namespace`` with defaults filled in instead of as the given dict, and making
+  ``instantiate`` fail with an unexpected keyword argument for a class added
+  with ``add_class_arguments`` (`#1046
+  <https://github.com/mauvilsa/jsonargparse/pull/1046>`__).
+
 Deprecated
 ^^^^^^^^^^
 - Changing the ``class_path`` keeps the ``init_args`` given before that the new
   class accepts. From v5.0.0 they are discarded. Warns when a kept value differs
   from the default of the new class. To keep them, give ``prior_init_args:
   keep`` (`#1037 <https://github.com/mauvilsa/jsonargparse/pull/1037>`__).
+- The ``ArgumentParser.merge_config`` deprecation now gives ``parse_object(a,
+  namespace=b, defaults=False, env=False)`` as the replacement, instead of
+  saying there is none (`#1046
+  <https://github.com/mauvilsa/jsonargparse/pull/1046>`__).
 
 
 v4.53.0 (2026-10-23)
