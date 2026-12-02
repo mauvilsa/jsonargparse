@@ -2361,9 +2361,9 @@ would also accept subclasses of ``MyClass``, and the config would be:
 
     A value that looks like a subclass spec, i.e. has a ``class_path``, but
     can't be parsed as one, e.g. because the class fails to import, is by
-    default left unchanged and a debug message is logged. Set
-    ``validate_subclass_spec_in_any=True`` in :func:`.set_parsing_settings` to
-    make parsing fail instead. Besides ``Any``, ``object`` and
+    default left unchanged. Set ``validate_subclass_spec_in_any=True`` in
+    :func:`.set_parsing_settings` to make parsing fail instead, which
+    ``instantiate_subclass_spec_in_any=True`` implies. Besides ``Any``, ``object`` and
     ``Unvalidated<...>``, this also applies to dicts that don't validate their
     values, e.g. ``dict[str, Any]``. For dicts the spec is only validated, since
     the value stays a dict. This matters for unions such as ``Union[SomeClass,
@@ -2491,10 +2491,11 @@ hints do as well, since a ``class_path`` is only accepted where the annotation
 allows one, and must name a subclass of the annotated type. The exceptions are
 ``Any`` and ``object``, which accept a subclass spec of any class, see
 :ref:`sub-classes`. By default ``instantiate_subclass_spec_in_any`` is
-``False``, so these values are kept as plain dicts, nothing is imported or
-instantiated and the code that receives the dict decides what to do with it.
-The denylist still applies when ``validate_subclass_spec_in_any=True``, since
-validating a spec requires importing the class it names.
+``False``, so these values are kept as given, nothing is instantiated and the
+code that receives the dict decides what to do with it. Unless
+``validate_subclass_spec_in_any=True``, nothing is imported either, so with both
+settings ``False`` an untrusted config can't trigger imports through these
+types. When validating, the denylist still applies.
 
 .. note::
 

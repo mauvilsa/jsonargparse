@@ -615,16 +615,6 @@ def test_validate_subclass_spec_in_any_default_is_false():
     assert get_parsing_setting("validate_subclass_spec_in_any") is False
 
 
-def test_validate_subclass_spec_in_any_disabled_ignored_with_debug_log(parser, logger):
-    parser.logger = logger
-    parser.add_argument("--any", type=Any)
-
-    with capture_logs(logger) as logs:
-        cfg = parser.parse_args(['--any={"class_path": "nonexistent.Foo"}'])
-    assert cfg.any == {"class_path": "nonexistent.Foo"}
-    assert "Ignoring invalid subclass spec given as value for type Any" in logs.getvalue()
-
-
 def test_validate_subclass_spec_in_any_enabled_fails(parser):
     set_parsing_settings(validate_subclass_spec_in_any=True)
     parser.add_argument("--any", type=Any)
@@ -638,7 +628,7 @@ def test_validate_subclass_spec_in_any_enabled_valid_still_works(parser):
     parser.add_argument("--any", type=Any)
 
     cfg = parser.parse_args([f'--any={{"class_path": "{__name__}.AnySubclass", "init_args": {{"p": 3}}}}'])
-    assert cfg.any == Namespace(class_path=f"{__name__}.AnySubclass", init_args=Namespace(p=3))
+    assert cfg.any == {"class_path": f"{__name__}.AnySubclass", "init_args": {"p": 3}}
 
 
 def test_validate_subclass_spec_in_any_enabled_non_subclass_dict_kept(parser):
@@ -803,17 +793,49 @@ def test_instantiate_subclass_spec_in_any_enabled(parser):
     assert init.any.p == 3
 
 
+def test_instantiate_subclass_spec_in_any_enabled_implies_validation(parser):
+    set_parsing_settings(instantiate_subclass_spec_in_any=True)
+    parser.add_argument("--any", type=Any)
+
+    with pytest.raises(ArgumentError, match="Invalid subclass spec given as value for type Any"):
+        parser.parse_args(['--any={"class_path": "nonexistent.Foo"}'])
+    with pytest.raises(ArgumentError, match="Invalid subclass spec given as value for type Any"):
+        parser.parse_args([f'--any={{"k": [{{"class_path": "{__name__}.AnySubclass", "init_args": {{"q": 1}}}}]}}'])
+
+
+def test_instantiate_subclass_spec_in_any_enabled_dict_not_validated(parser):
+    set_parsing_settings(instantiate_subclass_spec_in_any=True)
+    parser.add_argument("--dict", type=Dict[str, Any])
+
+    cfg = parser.parse_args(['--dict={"class_path": "nonexistent.Foo"}'])
+    assert cfg.dict == {"class_path": "nonexistent.Foo"}
+
+
+class AnyInitRaises:
+    def __init__(self, p: int = 0):
+        raise RuntimeError("constructor failed")
+
+
+def test_instantiate_subclass_spec_in_any_enabled_constructor_exception_raised_as_is(parser):
+    set_parsing_settings(instantiate_subclass_spec_in_any=True)
+    parser.add_argument("--any", type=Any)
+
+    cfg = parser.parse_args([f'--any={{"class_path": "{__name__}.AnyInitRaises"}}'])
+    with pytest.raises(RuntimeError, match="^constructor failed$"):
+        parser.instantiate(cfg)
+
+
 def test_instantiate_subclass_spec_in_any_disabled(parser):
     set_parsing_settings(instantiate_subclass_spec_in_any=False)
     parser.add_argument("--any", type=Any)
 
     cfg = parser.parse_args([f"--any={json.dumps(any_subclass_spec)}"])
-    assert cfg.any == any_subclass_namespace
+    assert cfg.any == any_subclass_spec
 
     with catch_warnings(record=True) as warns:
         init = parser.instantiate(cfg)
     assert warns == []
-    assert init.any == any_subclass_namespace
+    assert init.any == any_subclass_spec
 
     assert json_or_yaml_load(parser.dump(cfg)) == {"any": any_subclass_spec}
 
@@ -835,7 +857,7 @@ def test_instantiate_subclass_spec_in_any_object_disabled(parser):
 
     cfg = parser.parse_args([f"--obj={json.dumps(any_subclass_spec)}"])
     init = parser.instantiate(cfg)
-    assert init.obj == any_subclass_namespace
+    assert init.obj == any_subclass_spec
     assert json_or_yaml_load(parser.dump(cfg)) == {"obj": any_subclass_spec}
 
 
@@ -850,11 +872,43 @@ def test_instantiate_subclass_spec_in_any_disabled_as_init_arg(parser):
 
     spec = {"class_path": f"{__name__}.AnyInitArg", "init_args": {"a": any_subclass_spec}}
     cfg = parser.parse_args([f"--cls={json.dumps(spec)}"])
-    assert cfg.cls.init_args.a == any_subclass_namespace
+    assert cfg.cls.init_args.a == any_subclass_spec
 
     init = parser.instantiate(cfg)
     assert isinstance(init.cls, AnyInitArg)
-    assert init.cls.a == any_subclass_namespace
+    assert init.cls.a == any_subclass_spec
+
+
+def test_instantiate_subclass_spec_in_any_disabled_in_class_group(parser):
+    set_parsing_settings(instantiate_subclass_spec_in_any=False)
+    parser.add_class_arguments(AnyInitArg, "group")
+
+    cfg = parser.parse_args([f"--group.a={json.dumps(any_subclass_spec)}"])
+    init = parser.instantiate(cfg)
+    assert isinstance(init.group, AnyInitArg)
+    assert init.group.a == any_subclass_spec
+
+
+def test_instantiate_subclass_spec_in_any_disabled_kept_as_given(parser):
+    set_parsing_settings(instantiate_subclass_spec_in_any=False)
+    parser.add_argument("--any", type=Any)
+
+    spec = {"class_path": f"{__name__}.AnySubclass"}
+    cfg = parser.parse_args([f"--any={json.dumps(spec)}"])
+    assert cfg.any == spec
+    assert parser.instantiate(cfg).any == spec
+    assert json_or_yaml_load(parser.dump(cfg)) == {"any": spec}
+
+
+def test_instantiate_subclass_spec_in_any_disabled_validate_enabled(parser):
+    set_parsing_settings(instantiate_subclass_spec_in_any=False, validate_subclass_spec_in_any=True)
+    parser.add_argument("--any", type=Any)
+
+    cfg = parser.parse_args([f"--any={json.dumps({'k': [any_subclass_spec]})}"])
+    assert cfg.any == {"k": [any_subclass_spec]}
+
+    with pytest.raises(ArgumentError, match="Invalid subclass spec given as value for type Any"):
+        parser.parse_args(['--any={"k": [{"class_path": "nonexistent.Foo"}]}'])
 
 
 def test_instantiate_subclass_spec_in_any_disabled_nested_in_list_and_dict(parser):
@@ -863,7 +917,7 @@ def test_instantiate_subclass_spec_in_any_disabled_nested_in_list_and_dict(parse
 
     cfg = parser.parse_args([f"--any={json.dumps({'k': [any_subclass_spec]})}"])
     init = parser.instantiate(cfg)
-    assert init.any == {"k": [any_subclass_namespace]}
+    assert init.any == {"k": [any_subclass_spec]}
 
 
 def test_instantiate_subclass_spec_in_any_disabled_unvalidated_type(parser):
@@ -872,7 +926,7 @@ def test_instantiate_subclass_spec_in_any_disabled_unvalidated_type(parser):
 
     cfg = parser.parse_args([f"--unvalidated={json.dumps(any_subclass_spec)}"])
     init = parser.instantiate(cfg)
-    assert init.unvalidated == any_subclass_namespace
+    assert init.unvalidated == any_subclass_spec
 
 
 def test_instantiate_subclass_spec_in_any_disabled_invalid_spec_kept(parser):

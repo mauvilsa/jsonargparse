@@ -1600,7 +1600,7 @@ def adapt_typehints(
         elif isinstance(val, str):
             with suppress(*get_loader_exceptions()):
                 val, _ = parse_value_or_config(val, enable_path=False, simple_types=True)
-        val = adapt_classes_any(val, typehint, serialize, instantiate_classes, sub_add_kwargs, logger)
+        val = adapt_classes_any(val, typehint, serialize, instantiate_classes, sub_add_kwargs)
         if serialize:
             val = serialize_unvalidated(val, adapt_kwargs)
 
@@ -1813,7 +1813,7 @@ def adapt_typehints(
     # Dict, Mapping
     elif typehint_origin in mapping_origin_types:
         if not serialize and not instantiate_classes:
-            validate_subclass_spec_in_mapping(val, typehint, subtypehints, sub_add_kwargs, logger)
+            validate_subclass_spec_in_mapping(val, typehint, subtypehints, sub_add_kwargs)
         if isinstance(val, NestedArg):
             if isinstance(prev_val, abc.Mapping):
                 prev_val = dict(prev_val)
@@ -3062,38 +3062,38 @@ def subclasses_disabled_remove_class_path(value):
     return value
 
 
-def adapt_classes_any(val, typehint, serialize, instantiate_classes, sub_add_kwargs, logger=None):
+def adapt_classes_any(val, typehint, serialize, instantiate_classes, sub_add_kwargs, keep_spec=None):
+    if keep_spec is None:
+        keep_spec = not get_parsing_setting("instantiate_subclass_spec_in_any")
     if is_subclass_spec(val):
-        if instantiate_classes and not get_parsing_setting("instantiate_subclass_spec_in_any"):
+        if keep_spec:  # kept as given, thus not converted, so only validated when required
+            if get_parsing_setting("validate_subclass_spec_in_any"):
+                adapt_classes_any(deepcopy(val), typehint, False, False, sub_add_kwargs, keep_spec=False)
             return val
-        orig_val = val
         val = subclass_spec_as_namespace(val)
         init_args = val.get("init_args")
         if init_args and not instantiate_classes:
             for subkey, subval in init_args.items(branches=True, nested=False):
                 init_args[subkey] = adapt_classes_any(
-                    subval, typehint, serialize, instantiate_classes, sub_add_kwargs, logger
+                    subval, typehint, serialize, instantiate_classes, sub_add_kwargs, keep_spec
                 )
             val["init_args"] = init_args
         try:
             val = adapt_class_type(val, serialize, instantiate_classes, sub_add_kwargs)
         except Exception as ex:
-            type_str = type_to_str(typehint)
-            if get_parsing_setting("validate_subclass_spec_in_any"):
-                raise ValueError(f"Invalid subclass spec given as value for type {type_str}: {ex}") from ex
-            if logger:
-                logger.debug(f"Ignoring invalid subclass spec given as value for type {type_str}: {ex}", exc_info=ex)
-            return orig_val
+            if instantiate_classes:
+                raise  # already validated when parsed, so it comes from the class
+            raise ValueError(f"Invalid subclass spec given as value for type {type_to_str(typehint)}: {ex}") from ex
     elif isinstance(val, list):
         for num, subval in enumerate(val):
-            val[num] = adapt_classes_any(subval, typehint, serialize, instantiate_classes, sub_add_kwargs, logger)
+            val[num] = adapt_classes_any(subval, typehint, serialize, instantiate_classes, sub_add_kwargs, keep_spec)
     elif isinstance(val, dict):
         for key, subval in val.items():
-            val[key] = adapt_classes_any(subval, typehint, serialize, instantiate_classes, sub_add_kwargs, logger)
+            val[key] = adapt_classes_any(subval, typehint, serialize, instantiate_classes, sub_add_kwargs, keep_spec)
     return val
 
 
-def validate_subclass_spec_in_mapping(val, typehint, subtypehints, sub_add_kwargs, logger) -> None:
+def validate_subclass_spec_in_mapping(val, typehint, subtypehints, sub_add_kwargs) -> None:
     """Raises if the value of a mapping that doesn't validate its values is an invalid subclass spec.
 
     Only done when the ``validate_subclass_spec_in_any`` setting is enabled.
@@ -3108,7 +3108,7 @@ def validate_subclass_spec_in_mapping(val, typehint, subtypehints, sub_add_kwarg
         return
     if subtypehints is not None and not accepts_any_value(subtypehints[1]):
         return
-    adapt_classes_any(deepcopy(val), typehint, False, False, sub_add_kwargs, logger)
+    adapt_classes_any(deepcopy(val), typehint, False, False, sub_add_kwargs, keep_spec=False)
 
 
 def union_subtype_sort_key(subtype) -> int:
