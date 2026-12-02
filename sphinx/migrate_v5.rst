@@ -366,12 +366,12 @@ Legacy action classes
 
    # before
    parser.add_argument("--color", action=ActionEnum(enum=Color))
-   parser.add_argument("--lr", action=ActionOperators(expr=(">=", 0.0), type=float))
+   parser.add_argument("--lr", action=ActionOperators(expr=[(">", 0.0), ("<=", 1.0)], type=float))
 
    # after
    parser.add_argument("--color", type=Color)
-   PositiveFloat = restricted_number_type("PositiveFloat", float, (">=", 0.0))
-   parser.add_argument("--lr", type=PositiveFloat)
+   LearningRate = restricted_number_type("LearningRate", float, [(">", 0.0), ("<=", 1.0)])
+   parser.add_argument("--lr", type=LearningRate)
 
 ``ActionJsonnetExtVars`` is removed. Use ``type=dict`` instead:
 
