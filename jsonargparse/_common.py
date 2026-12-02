@@ -393,18 +393,19 @@ def set_parsing_settings(
             a dict that doesn't validate its values, looks like a subclass spec
             (i.e. a dict with a ``class_path`` key), it is required to be a
             valid one, otherwise the parsing fails. For dicts the spec is only
-            validated, since the value is kept as a dict. By default, this is
-            ``False``, meaning that an invalid subclass spec is ignored (a debug
-            log is emitted) and the original value is kept.
+            validated, since the value is kept as a dict. Validating imports the
+            class. With the default ``False``, an invalid spec is kept as is.
         instantiate_subclass_spec_in_any: Whether ``instantiate`` builds the
             class when a value for a type that accepts any value, i.e. ``Any``,
-            ``object`` or ``Unvalidated<...>``, is a valid subclass spec. If
-            ``False``, the value is kept as a subclass spec, which the code that
-            receives it can instantiate itself if desired. Currently the default
-            is ``True`` and a deprecation warning is emitted, since from v5.0.0
-            the default will be ``False``. Enabling it is discouraged because it
-            means that any class can be instantiated, so only do it for trusted
-            configs.
+            ``object`` or ``Unvalidated<...>``, is a subclass spec. If ``True``,
+            the spec must be valid, as with ``validate_subclass_spec_in_any``.
+            If ``False``, the value is kept as given, which the code that
+            receives it can instantiate itself if desired. With both settings
+            ``False``, a ``class_path`` in these values is not even imported.
+            Currently the default instantiates valid specs and emits a
+            deprecation warning, since from v5.0.0 the default will be
+            ``False``. Enabling it is discouraged because it means that any
+            class can be instantiated, so only do it for trusted configs.
         config_read_mode_urls_enabled: Whether to read config files from URLs
             using requests package. Default is ``False``.
         config_read_mode_fsspec_enabled: Whether to read config files from

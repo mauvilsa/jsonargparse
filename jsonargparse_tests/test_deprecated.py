@@ -1351,6 +1351,8 @@ def test_deprecated_merge_config(parser):
         message="``ArgumentParser.merge_config`` was deprecated",
         code="cfg = parser.merge_config(cfg_from, cfg_to)",
     )
+    assert "parse_object(a, namespace=b, defaults=False, env=False)" in str(w[-1].message)
+    assert cfg == parser.parse_object(cfg_from, namespace=cfg_to, defaults=False, env=False)
 
 
 def test_add_class_arguments_class_type_rename(parser):
@@ -1459,6 +1461,7 @@ def test_optional_parameter_without_default_deprecation(parser, monkeypatch):
     assert len(warnings) == 1
     assert "Optional type parameters without a default" in str(warnings[0].message)
     assert "In v5 they will be required" in str(warnings[0].message)
+    assert "null only with unset_sentinel=True" in str(warnings[0].message)
 
     assert parser.get_defaults() == Namespace(value=None, other=None)
 
