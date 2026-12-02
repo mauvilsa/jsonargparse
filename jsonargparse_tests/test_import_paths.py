@@ -358,6 +358,19 @@ def test_any_type_class_path_denied(parser):
         parser.parse_args([f"--any={spec}"])
 
 
+def test_any_type_class_path_not_imported_when_not_instantiated_nor_validated(parser, logger):
+    set_parsing_settings(instantiate_subclass_spec_in_any=False, validate_subclass_spec_in_any=False)
+    parser.logger = logger
+    parser.add_argument("--any", type=Any)
+    spec = {"class_path": "subprocess.Popen", "init_args": {"args": ["ls"]}}
+    with patch("jsonargparse._typehints.import_object") as import_object, capture_logs(logger) as logs:
+        cfg = parser.parse_args([f"--any={json.dumps(spec)}"])
+        init = parser.instantiate(cfg)
+    import_object.assert_not_called()
+    assert init.any == spec
+    assert "subclass spec" not in logs.getvalue()
+
+
 def test_callable_type_denied(parser):
     set_parsing_settings(import_path_denylist=[])
     parser.add_argument("--fn", type=Callable)

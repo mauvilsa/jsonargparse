@@ -673,6 +673,38 @@ def test_instantiate_subclass_spec_in_any_enabled(parser):
     assert init.any.p == 3
 
 
+def test_instantiate_subclass_spec_in_any_enabled_implies_validation(parser):
+    set_parsing_settings(instantiate_subclass_spec_in_any=True)
+    parser.add_argument("--any", type=Any)
+
+    with pytest.raises(ArgumentError, match="Invalid subclass spec given as value for type Any"):
+        parser.parse_args(['--any={"class_path": "nonexistent.Foo"}'])
+    with pytest.raises(ArgumentError, match="Invalid subclass spec given as value for type Any"):
+        parser.parse_args([f'--any={{"k": [{{"class_path": "{__name__}.AnySubclass", "init_args": {{"q": 1}}}}]}}'])
+
+
+def test_instantiate_subclass_spec_in_any_enabled_dict_not_validated(parser):
+    set_parsing_settings(instantiate_subclass_spec_in_any=True)
+    parser.add_argument("--dict", type=Dict[str, Any])
+
+    cfg = parser.parse_args(['--dict={"class_path": "nonexistent.Foo"}'])
+    assert cfg.dict == {"class_path": "nonexistent.Foo"}
+
+
+class AnyInitRaises:
+    def __init__(self, p: int = 0):
+        raise RuntimeError("constructor failed")
+
+
+def test_instantiate_subclass_spec_in_any_enabled_constructor_exception_raised_as_is(parser):
+    set_parsing_settings(instantiate_subclass_spec_in_any=True)
+    parser.add_argument("--any", type=Any)
+
+    cfg = parser.parse_args([f'--any={{"class_path": "{__name__}.AnyInitRaises"}}'])
+    with pytest.raises(RuntimeError, match="^constructor failed$"):
+        parser.instantiate(cfg)
+
+
 def test_instantiate_subclass_spec_in_any_disabled(parser):
     set_parsing_settings(instantiate_subclass_spec_in_any=False)
     parser.add_argument("--any", type=Any)

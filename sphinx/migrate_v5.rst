@@ -427,8 +427,9 @@ receives it decides whether to instantiate it. Get the v5 behavior in v4 with:
    set_parsing_settings(instantiate_subclass_spec_in_any=False)
 
 If the value must be an instance, annotate the parameter with the expected class
-instead of a type that accepts any value. Setting it to ``True`` keeps the v4
-behavior and silences the warning, but is discouraged since it means that a
+instead of a type that accepts any value. Setting it to ``True`` keeps the
+instantiation and silences the warning, though an invalid spec then fails the
+parsing instead of being kept as a dict. It is discouraged since it means that a
 config is able to instantiate any class. See :ref:`sub-classes`.
 
 **Denied import paths** — Import paths given as a value, e.g. a ``class_path``

@@ -2723,8 +2723,11 @@ def adapt_classes_any(val, typehint, serialize, instantiate_classes, sub_add_kwa
         try:
             val = adapt_class_type(val, serialize, instantiate_classes, sub_add_kwargs)
         except Exception as ex:
+            instantiate_enabled = get_parsing_setting("instantiate_subclass_spec_in_any") is True
+            if instantiate_classes and instantiate_enabled:
+                raise  # already validated when parsed, so it comes from the class
             type_str = type_to_str(typehint)
-            if get_parsing_setting("validate_subclass_spec_in_any"):
+            if instantiate_enabled or get_parsing_setting("validate_subclass_spec_in_any"):
                 raise ValueError(f"Invalid subclass spec given as value for type {type_str}: {ex}") from ex
             if logger:
                 logger.debug(f"Ignoring invalid subclass spec given as value for type {type_str}: {ex}", exc_info=ex)
