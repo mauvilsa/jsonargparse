@@ -30,19 +30,17 @@ Fixed
   ``instantiate`` fail with an unexpected keyword argument for a class added
   with ``add_class_arguments`` (`#1046
   <https://github.com/mauvilsa/jsonargparse/pull/1046>`__).
-- With ``instantiate_subclass_spec_in_any=True``, an exception raised by the
-  constructor of a class given as a subclass spec for ``Any`` being ignored by
-  ``instantiate``, so the code got a ``Namespace`` instead of the instance, or a
-  "Invalid subclass spec" error with ``validate_subclass_spec_in_any=True``
-  (`#1046 <https://github.com/mauvilsa/jsonargparse/pull/1046>`__).
+- With ``instantiate_subclass_spec_in_any=True``, when the constructor of a
+  class given as a subclass spec for ``Any`` raised an exception,
+  ``instantiate`` didn't fail and the code got a ``Namespace`` (`#1046
+  <https://github.com/mauvilsa/jsonargparse/pull/1046>`__).
 
 Changed
 ^^^^^^^
 - ``instantiate_subclass_spec_in_any=True`` now implies
-  ``validate_subclass_spec_in_any=True`` for ``Any``, ``object`` and
-  ``Unvalidated<...>``, so that, e.g. a misspelled ``class_path`` fails the
-  parsing, instead of the code getting the dict (`#1046
-  <https://github.com/mauvilsa/jsonargparse/pull/1046>`__).
+  ``validate_subclass_spec_in_any=True``, so an invalid subclass spec, e.g. with
+  a misspelled ``class_path``, fails the parsing instead of reaching the code as
+  a dict (`#1046 <https://github.com/mauvilsa/jsonargparse/pull/1046>`__).
 
 Deprecated
 ^^^^^^^^^^
