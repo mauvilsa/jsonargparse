@@ -284,6 +284,10 @@ Fixed
   ``__call__`` that returns a class was rejected, and a protocol whose
   ``__call__`` has no return annotation rejected all classes and functions
   (`#1043 <https://github.com/mauvilsa/jsonargparse/pull/1043>`__).
+- With ``instantiate_subclass_spec_in_any=True``, when the constructor of a
+  class given as a subclass spec for ``Any`` raised an exception,
+  ``instantiate`` didn't fail and the code got a ``Namespace`` (`#1047
+  <https://github.com/mauvilsa/jsonargparse/pull/1047>`__).
 
 Changed
 ^^^^^^^
@@ -293,7 +297,8 @@ Changed
 - ``instantiate_subclass_spec_in_any`` now defaults to ``False``, so a subclass
   spec given for a type that accepts any value is kept as is, instead of being
   imported and instantiated (`#969
-  <https://github.com/mauvilsa/jsonargparse/pull/969>`__).
+  <https://github.com/mauvilsa/jsonargparse/pull/969>`__, `#1047
+  <https://github.com/mauvilsa/jsonargparse/pull/1047>`__).
 - Import paths denied by ``import_path_denylist`` now always fail, instead of
   only failing when ``import_path_denylist`` or ``import_path_allowlist`` is
   given a value (`#969 <https://github.com/mauvilsa/jsonargparse/pull/969>`__).
@@ -402,6 +407,10 @@ Changed
   them, use ``prior_init_args: keep``, which no longer carries over defaults
   from the signature of the previous class (`#1038
   <https://github.com/mauvilsa/jsonargparse/pull/1038>`__).
+- ``instantiate_subclass_spec_in_any=True`` now implies
+  ``validate_subclass_spec_in_any=True``, so an invalid subclass spec, e.g. with
+  a misspelled ``class_path``, fails the parsing instead of reaching the code as
+  a dict (`#1047 <https://github.com/mauvilsa/jsonargparse/pull/1047>`__).
 
 Removed
 ^^^^^^^
@@ -425,12 +434,36 @@ Added
   ``init_args`` given before are kept or discarded (`#1037
   <https://github.com/mauvilsa/jsonargparse/pull/1037>`__).
 
+Fixed
+^^^^^
+- With ``instantiate_subclass_spec_in_any=False``, a subclass spec given for a
+  type that accepts any value, e.g. ``Any``, reaching the code as a
+  ``Namespace`` with defaults filled in instead of as the given dict, and making
+  ``instantiate`` fail with an unexpected keyword argument for a class added
+  with ``add_class_arguments`` (`#1046
+  <https://github.com/mauvilsa/jsonargparse/pull/1046>`__).
+- With ``instantiate_subclass_spec_in_any=True``, when the constructor of a
+  class given as a subclass spec for ``Any`` raised an exception,
+  ``instantiate`` didn't fail and the code got a ``Namespace`` (`#1046
+  <https://github.com/mauvilsa/jsonargparse/pull/1046>`__).
+
+Changed
+^^^^^^^
+- ``instantiate_subclass_spec_in_any=True`` now implies
+  ``validate_subclass_spec_in_any=True``, so an invalid subclass spec, e.g. with
+  a misspelled ``class_path``, fails the parsing instead of reaching the code as
+  a dict (`#1046 <https://github.com/mauvilsa/jsonargparse/pull/1046>`__).
+
 Deprecated
 ^^^^^^^^^^
 - Changing the ``class_path`` keeps the ``init_args`` given before that the new
   class accepts. From v5.0.0 they are discarded. Warns when a kept value differs
   from the default of the new class. To keep them, give ``prior_init_args:
   keep`` (`#1037 <https://github.com/mauvilsa/jsonargparse/pull/1037>`__).
+- The ``ArgumentParser.merge_config`` deprecation now gives ``parse_object(a,
+  namespace=b, defaults=False, env=False)`` as the replacement, instead of
+  saying there is none (`#1046
+  <https://github.com/mauvilsa/jsonargparse/pull/1046>`__).
 
 
 v4.53.0 (2026-10-23)

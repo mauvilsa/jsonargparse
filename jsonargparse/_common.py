@@ -407,14 +407,16 @@ def set_parsing_settings(
             accepts any value, i.e. ``Any``, ``object``, ``Unvalidated<...>`` or
             a dict that doesn't validate its values, must be a valid spec,
             otherwise the parsing fails. For dicts the spec is only validated,
-            since the value is kept as a dict. With the default ``False``, an
-            invalid spec is kept as is and a debug message is logged.
+            since the value is kept as a dict. Validating imports the class.
+            With the default ``False``, an invalid spec is kept as is.
         instantiate_subclass_spec_in_any: Whether ``instantiate`` builds the
             class when a value for a type that accepts any value, i.e. ``Any``,
-            ``object`` or ``Unvalidated<...>``, is a valid subclass spec. If
-            ``False``, the default, the value is kept as a subclass spec, which
-            the code that receives it can instantiate itself if desired.
-            Enabling it is discouraged because it means that any class can be
+            ``object`` or ``Unvalidated<...>``, is a subclass spec. If ``True``,
+            the spec must be valid, as with ``validate_subclass_spec_in_any``.
+            If ``False``, the default, the value is kept as given, which the
+            code that receives it can instantiate itself if desired. With both
+            settings ``False``, a ``class_path`` in these values is not even
+            imported. Enabling it is discouraged because it means that any class can be
             instantiated, so only do it for trusted configs.
         config_read_mode_urls_enabled: Whether to read config files from URLs
             using the requests package. Default is ``False``.

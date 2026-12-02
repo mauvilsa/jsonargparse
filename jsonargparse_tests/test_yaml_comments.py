@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 import pytest
 
-from jsonargparse import ArgumentParser
+from jsonargparse import ArgumentParser, set_parsing_settings
 from jsonargparse_tests.conftest import (
     get_parse_args_stdout,
     get_parser_help,
@@ -338,11 +338,18 @@ def test_subclass_in_union(parser):
     assert "# Momentum factor. (type: float, default: 0.9)" in dump
 
 
-def test_subclass_in_any(parser):
+def test_subclass_in_any(parser, parsing_settings_patch):
+    set_parsing_settings(instantiate_subclass_spec_in_any=True)
     parser.add_argument("--optimizer", type=Any, help="The optimizer.")
     dump = get_dump(parser, [f'--optimizer={{"class_path": "{__name__}.SGD"}}'])
     assert "# Stochastic gradient descent\n  init_args:" in dump
     assert "# Momentum factor. (type: float, default: 0.9)" in dump
+
+
+def test_subclass_in_any_kept_as_given(parser):
+    parser.add_argument("--optimizer", type=Any, help="The optimizer.")
+    dump = get_dump(parser, [f'--optimizer={{"class_path": "{__name__}.SGD"}}'])
+    assert dump.endswith(f"optimizer:\n  class_path: {__name__}.SGD\n")
 
 
 def test_add_subclass_arguments(parser):

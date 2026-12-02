@@ -1316,19 +1316,8 @@ def test_type_any_subclasses(parser, parsing_settings_patch):
     assert init.any.obj2.p == 2
 
     value["init_args"]["obj2"]["class_path"] = "does.not.exist"
-    cfg = parser.parse_args([f"--any={json.dumps(value)}"])
-    assert isinstance(cfg.any.init_args.obj1, Namespace)
-    assert isinstance(cfg.any.init_args.obj2, dict)
-    init = parser.instantiate(cfg)
-    assert isinstance(init.any, AnySubclasses)
-    assert isinstance(init.any.obj1, SubA)
-    assert isinstance(init.any.obj2, dict)
-    assert init.any.obj1.p == 1
-    assert init.any.obj2["init_args"]["p"] == 2
-
-    value["init_args"]["obj1"]["class_path"] = "does.not.exist"
-    cfg = parser.parse_args([f"--any={json.dumps(value)}"])
-    assert isinstance(cfg.any, dict)
+    with pytest.raises(ArgumentError, match="Invalid subclass spec given as value for type Any"):
+        parser.parse_args([f"--any={json.dumps(value)}"])
 
 
 def test_type_any_list_of_subclasses(parser, parsing_settings_patch):
@@ -1765,7 +1754,9 @@ def test_class_path_change_discards_dict_kwargs(parser, tmp_cwd):
 
 def test_class_path_change_logs_discarded(parser, logger):
     parser.logger = logger
-    parser.add_argument("--data", type=SwitchBase, default=lazy_instance(SwitchFrom, size=5))
+    with capture_logs(logger) as logs:
+        parser.add_argument("--data", type=SwitchBase, default=lazy_instance(SwitchFrom, size=5))
+    assert "Parsed object: Namespace(size=5)" in logs.getvalue()
     with capture_logs(logger) as logs:
         parser.parse_args(["--data=SwitchTo"])
     assert f"Due to class_path change from {switch_from!r} to {switch_to!r}, discarding init_args:" in logs.getvalue()
@@ -1825,7 +1816,9 @@ def test_prior_init_args_keep_nested(parser):
 
 def test_prior_init_args_keep_not_accepted_dropped(parser, logger):
     parser.logger = logger
-    parser.add_argument("--data", type=SwitchBase, default=lazy_instance(SwitchFrom))
+    with capture_logs(logger) as logs:
+        parser.add_argument("--data", type=SwitchBase, default=lazy_instance(SwitchFrom))
+    assert "Parsed object: Namespace()" in logs.getvalue()
     with capture_logs(logger) as logs:
         cfg = parser.parse_args(["--data.path=given", "--data:keep=SwitchBool"])
     assert cfg.data.init_args == Namespace(size=False)
