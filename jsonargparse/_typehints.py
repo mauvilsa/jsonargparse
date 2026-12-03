@@ -1650,6 +1650,8 @@ def adapt_typehints(
     elif get_registered_type(typehint):
         registered_type = get_registered_type(typehint)
         if serialize:
+            if not registered_type.is_value_of_type(val):
+                val = registered_type.deserializer(val)  # serializers can accept values of other types, e.g. str
             val = registered_type.serializer(val)
         elif not serialize and not registered_type.is_value_of_type(val):
             val = registered_type.deserializer(val)
@@ -1933,6 +1935,8 @@ def adapt_typehints(
             if is_subclass_spec(val):
                 val, partial_skip_args = adapt_partial_callable_class(typehint, val)
                 val = adapt_class_type(val, True, False, sub_add_kwargs, partial_skip_args=partial_skip_args)
+            elif val is None:
+                raise_unexpected_value(f"Type {type_to_str(typehint)} does not accept None", val)
             else:
                 val = serialize_as_import_path(val)
         else:
@@ -3284,16 +3288,12 @@ def sort_subtypes_for_union(subtypes, val, prev_val, append):
     see sort_unions_in_typehint. It is still needed for type hints resolved
     while parsing, e.g. the types of the keys of a TypedDict. Then, only when
     appending to a list, the sequence subtypes are moved to the front, since
-    the value must extend the previous list instead of replacing it. Otherwise,
-    when the value is None, NoneType is moved to the front, since other subtypes
-    can accept None, e.g. a registered type whose serializer is str.
+    the value must extend the previous list instead of replacing it.
     """
     if len(subtypes) > 1:
         subtypes = sorted(subtypes, key=union_subtype_sort_key)
         if append or (isinstance(prev_val, list) and isinstance(val, NestedArg)):
             subtypes = sorted(subtypes, key=lambda x: get_typehint_origin(x) not in sequence_origin_types)
-        elif val is None:
-            subtypes = sorted(subtypes, key=lambda x: x is not NoneType)
     return subtypes
 
 

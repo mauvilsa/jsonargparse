@@ -16,7 +16,7 @@ from unittest.mock import patch
 
 import pytest
 
-from jsonargparse import ArgumentError, Namespace
+from jsonargparse import ArgumentError, Namespace, set_parsing_settings
 from jsonargparse._common import get_settings_logger
 from jsonargparse._optionals import docstring_parser_support
 from jsonargparse._util import get_import_path
@@ -517,6 +517,41 @@ def test_register_type_replaces_registered_on_first_use(parser, restore_registra
     cfg = parser.parse_args(["--id=uuid:12345678-1234-5678-1234-567812345678"])
     assert cfg.id == uuid.UUID("12345678-1234-5678-1234-567812345678")
     assert json_or_yaml_load(parser.dump(cfg)) == {"id": "uuid:12345678-1234-5678-1234-567812345678"}
+
+
+class Constant:
+    pass
+
+
+def constant_deserializer(value):
+    if value != "constant":
+        raise ValueError(f"Expected 'constant' but got {value!r}")
+    return Constant()
+
+
+@pytest.fixture
+def register_constant(restore_registrations):
+    register_type(Constant, serializer=lambda v: "constant", deserializer=constant_deserializer)
+
+
+def test_register_type_union_dump_value_of_other_subtype(parser, register_constant):
+    parser.add_argument("--val", type=Union[Constant, int])
+    cfg = parser.parse_args(["--val=3"])
+    assert cfg.val == 3
+    dump = parser.dump(cfg)
+    assert json_or_yaml_load(dump) == {"val": 3}
+    assert parser.parse_string(dump).val == 3
+    cfg = parser.parse_args(["--val=constant"])
+    assert isinstance(cfg.val, Constant)
+    assert json_or_yaml_load(parser.dump(cfg)) == {"val": "constant"}
+
+
+def test_register_type_optional_dump_none_with_unset_sentinel(parser, register_constant, parsing_settings_patch):
+    set_parsing_settings(unset_sentinel=True)
+    parser.add_argument("--val", type=Optional[Constant], default=None)
+    dump = parser.dump(parser.parse_args([]))
+    assert json_or_yaml_load(dump) == {"val": None}
+    assert parser.parse_string(dump).val is None
 
 
 def test_register_not_a_class_type_failure():

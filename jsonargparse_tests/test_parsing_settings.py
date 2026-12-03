@@ -1,9 +1,12 @@
 import json
+import os
 import re
 from dataclasses import dataclass
+from datetime import timedelta
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Literal, Optional, TypedDict, Union
 from unittest.mock import patch
+from uuid import UUID
 from warnings import catch_warnings
 
 import pytest
@@ -448,10 +451,13 @@ def test_unset_sentinel_dump_skip_unset(parser):
 @pytest.mark.parametrize(
     "typehint",
     [
-        Optional[Path],  # a registered type whose serializer, str, also accepts None
-        Optional[Callable[[int], int]],  # serialized as an import path, which gives text instead of raising
+        Optional[Path],
+        Optional[os.PathLike],
+        Optional[timedelta],
+        Optional[UUID],
+        Optional[Callable[[int], int]],
     ],
-    ids=["path", "callable"],
+    ids=["path", "pathlike", "timedelta", "uuid", "callable"],
 )
 def test_unset_sentinel_dump_none_in_union(parser, typehint):
     set_parsing_settings(unset_sentinel=True)
