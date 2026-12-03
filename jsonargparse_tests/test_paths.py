@@ -62,6 +62,19 @@ def test_os_pathlike_subscripted(parser, file_r):
     assert file_r == parser.parse_args([f"--path={file_r}"]).path
 
 
+@pytest.mark.parametrize("typehint", [Optional[os.PathLike], Optional[Union[os.PathLike, str]]])
+def test_optional_os_pathlike_null(parser, typehint):
+    parser.add_argument("--path", type=typehint)
+    assert parser.parse_args(["--path=null"]).path is None
+    assert parser.parse_string(json_or_yaml_dump({"path": None})).path is None
+    assert parser.parse_args(["--path=dir/file"]).path == "dir/file"
+
+
+def test_os_pathlike_null_is_path(parser):
+    parser.add_argument("--path", type=os.PathLike)
+    assert parser.parse_args(["--path=null"]).path == "null"
+
+
 # base path tests
 
 

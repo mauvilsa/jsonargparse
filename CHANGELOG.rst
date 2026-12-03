@@ -288,6 +288,16 @@ Fixed
   class given as a subclass spec for ``Any`` raised an exception,
   ``instantiate`` didn't fail and the code got a ``Namespace`` (`#1047
   <https://github.com/mauvilsa/jsonargparse/pull/1047>`__).
+- In a union, a value could be dumped by a subtype that it is not of, so the
+  dump loaded back as a different value. With ``unset_sentinel=True``, ``None``
+  in e.g. ``Optional[Path]``, ``Optional[timedelta]`` or ``Optional[Callable]``
+  was dumped as text instead of ``null``. In ``Union[MyType, int]`` with
+  ``MyType`` registered with ``register_type``, an ``int`` was dumped by the
+  serializer of ``MyType`` (`#1044
+  <https://github.com/mauvilsa/jsonargparse/pull/1044>`__).
+- ``null`` in the command line for ``Optional[os.PathLike]`` gave the string
+  ``"None"`` instead of ``None`` (`#1044
+  <https://github.com/mauvilsa/jsonargparse/pull/1044>`__).
 
 Changed
 ^^^^^^^

@@ -1650,6 +1650,8 @@ def adapt_typehints(
     elif get_registered_type(typehint):
         registered_type = get_registered_type(typehint)
         if serialize:
+            if not registered_type.is_value_of_type(val):
+                val = registered_type.deserializer(val)  # serializers can accept values of other types, e.g. str
             val = registered_type.serializer(val)
         elif not serialize and not registered_type.is_value_of_type(val):
             val = registered_type.deserializer(val)
@@ -1933,6 +1935,8 @@ def adapt_typehints(
             if is_subclass_spec(val):
                 val, partial_skip_args = adapt_partial_callable_class(typehint, val)
                 val = adapt_class_type(val, True, False, sub_add_kwargs, partial_skip_args=partial_skip_args)
+            elif val is None:
+                raise_unexpected_value(f"Type {type_to_str(typehint)} does not accept None", val)
             else:
                 val = serialize_as_import_path(val)
         else:
