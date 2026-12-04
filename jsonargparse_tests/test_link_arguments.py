@@ -1355,6 +1355,13 @@ def test_link_failure_invalid_apply_on(parser):
     ctx.match("apply_on must be 'parse' or 'instantiate'")
 
 
+def test_link_failure_compute_fn_not_callable(parser):
+    parser.add_argument("--a")
+    parser.add_argument("--b")
+    with pytest.raises(ValueError, match="compute_fn must be callable"):
+        parser.link_arguments("a", "b", compute_fn="not_callable")
+
+
 def test_on_parse_link_failure_previous_target_as_source(parser):
     parser.add_argument("--a")
     parser.add_argument("--b")
