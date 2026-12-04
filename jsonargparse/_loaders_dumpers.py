@@ -379,10 +379,21 @@ def get_yaml_default_dumper():
     class DefaultDumper(yaml.SafeDumper):
         pass
 
+    # the loader resolves some scalars that PyYAML's dumper does not, e.g. "1e2" is a float
+    loader_resolver = yaml.resolver.BaseResolver()
+    loader_resolver.yaml_implicit_resolvers = get_yaml_default_loader().yaml_implicit_resolvers
+    str_tag = "tag:yaml.org,2002:str"
+    scalar_node = yaml.ScalarNode
+    plain = (True, False)
+
     def represent_str(dumper, data):
         # literal block style for multiline strings, unless not representable as such
         style = "|" if "\n" in data else None
-        return dumper.represent_scalar("tag:yaml.org,2002:str", data, style=style)
+        if style is None and dumper.resolve(scalar_node, data, plain) == str_tag:
+            # quote if the value would not be loaded back as the same string, e.g. "1e2" as a number
+            if loader_resolver.resolve(scalar_node, data, plain) != str_tag:
+                style = "'"
+        return dumper.represent_scalar(str_tag, data, style=style)
 
     DefaultDumper.add_representer(str, represent_str)
 

@@ -273,6 +273,18 @@ def test_dump_yaml_multiline_string_block_not_possible(parser):
 
 
 @skip_if_no_pyyaml
+@pytest.mark.parametrize("value", ["1e2", "1e-2", "1.5e2", "1E9"])
+def test_dump_yaml_string_that_load_basic_converts_to_number(parser, value):
+    parser.add_argument("--value", type=str)
+    cfg = parser.get_defaults()
+    cfg.value = value
+    dump = parser.dump(cfg)
+    assert dump == f"value: '{value}'\n"
+    assert json_or_yaml_load(dump) == {"value": value}
+    assert parser.parse_string(dump)["value"] == value
+
+
+@skip_if_no_pyyaml
 def test_dump_header_yaml(parser):
     parser.add_argument("--int", type=int, default=1)
     parser.dump_header = ["line 1", "line 2"]
