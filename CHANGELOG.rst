@@ -303,8 +303,9 @@ Fixed
   ``init_args`` when in a union or in a dataclass default, and was rejected
   when defined in a function (`#1045
   <https://github.com/mauvilsa/jsonargparse/pull/1045>`__).
-- A string dumped to yaml that the loader resolves as a number, e.g. ``1e2``,
-  not quoted and so not loadable back (`#1049
+- Strings that the yaml loader reads as numbers, e.g. ``1e2`` or ``1.5e2``,
+  were dumped without quotes, so loading the dump back, e.g. a
+  ``--print_config`` output, gave a float or failed for a ``str`` type (`#1049
   <https://github.com/mauvilsa/jsonargparse/pull/1049>`__).
 
 Changed

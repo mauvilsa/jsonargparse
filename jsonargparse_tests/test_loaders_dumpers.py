@@ -274,25 +274,13 @@ def test_dump_yaml_multiline_string_block_not_possible(parser):
 
 @skip_if_no_pyyaml
 @pytest.mark.parametrize("value", ["1e2", "1e-2", "1.5e2", "1E9"])
-def test_dump_yaml_string_that_load_basic_converts_to_number(parser, value):
+def test_dump_yaml_string_loaded_as_number(parser, value):
     parser.add_argument("--value", type=str)
-    cfg = parser.get_defaults()
-    cfg.value = value
-    dump = parser.dump(cfg)
-    assert dump == f"value: '{value}'\n"
-    assert json_or_yaml_load(dump) == {"value": value}
-    assert parser.parse_string(dump)["value"] == value
-
-
-@skip_if_no_pyyaml
-def test_dump_yaml_string_key_loaded_as_number(parser):
     parser.add_argument("--dict", type=dict)
-    cfg = parser.get_defaults()
-    cfg.dict = {"1e2": 1}
+    cfg = parser.parse_args(["--value", value, "--dict", f'{{"{value}": 1}}'])
     dump = parser.dump(cfg)
-    assert dump == "dict:\n  '1e2': 1\n"
-    assert json_or_yaml_load(dump) == {"dict": {"1e2": 1}}
-    assert parser.parse_string(dump)["dict"] == {"1e2": 1}
+    assert dump == f"value: '{value}'\ndict:\n  '{value}': 1\n"
+    assert parser.parse_string(dump) == cfg
 
 
 @skip_if_no_pyyaml
