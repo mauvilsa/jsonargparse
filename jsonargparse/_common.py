@@ -4,7 +4,7 @@ import dataclasses
 import inspect
 import logging
 import os
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from contextlib import contextmanager
 from contextvars import ContextVar
 from functools import partialmethod
@@ -78,7 +78,7 @@ validating_defaults: ContextVar[bool] = ContextVar("validating_defaults", defaul
 validating_values: ContextVar[bool] = ContextVar("validating_values", default=False)
 deferring_sub_defaults: ContextVar[bool] = ContextVar("deferring_sub_defaults", default=False)
 load_value_mode: ContextVar[str | None] = ContextVar("load_value_mode", default=None)
-nested_links: ContextVar[list[dict]] = ContextVar("nested_links", default=[])
+nested_links: ContextVar[Sequence[dict]] = ContextVar("nested_links", default=())
 applied_instantiation_links: ContextVar[set | None] = ContextVar("applied_instantiation_links", default=None)
 scoped_class_instantiators: ContextVar[tuple | None] = ContextVar("scoped_class_instantiators", default=None)
 path_dump_preserve_relative: ContextVar[bool] = ContextVar("path_dump_preserve_relative", default=False)
@@ -295,7 +295,7 @@ parsing_settings: dict = {
     "config_include_enabled": False,
     "parse_attribute_doc_comments": False,
     "unset_sentinel": None,
-    "import_path_verdicts": {entry: False for entry in default_import_path_denylist},
+    "import_path_verdicts": dict.fromkeys(default_import_path_denylist, False),
 }
 
 

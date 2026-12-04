@@ -317,8 +317,8 @@ class ActionLink(Action):
             raise type(ex)(f"Invalid value for link '{link}': {ex}") from ex
 
     def call_compute_fn(self, args):
+        assert callable(self.compute_fn)
         try:
-            assert callable(self.compute_fn)
             return self.compute_fn(*args)
         except Exception as ex:
             link = self.option_strings[0]

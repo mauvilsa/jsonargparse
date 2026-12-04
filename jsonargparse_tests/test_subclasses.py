@@ -1316,8 +1316,9 @@ def test_type_any_subclasses(parser, parsing_settings_patch):
     assert init.any.obj2.p == 2
 
     value["init_args"]["obj2"]["class_path"] = "does.not.exist"
+    args = [f"--any={json.dumps(value)}"]
     with pytest.raises(ArgumentError, match="Invalid subclass spec given as value for type Any"):
-        parser.parse_args([f"--any={json.dumps(value)}"])
+        parser.parse_args(args)
 
 
 def test_type_any_list_of_subclasses(parser, parsing_settings_patch):

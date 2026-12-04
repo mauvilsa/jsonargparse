@@ -20,10 +20,7 @@ from jsonargparse._common import ImportDenied, check_import_path, get_settings_l
 from jsonargparse._util import import_object
 from jsonargparse_tests.conftest import capture_logs, get_parser_help, json_or_yaml_dump
 
-
-@pytest.fixture(autouse=True)
-def import_paths_settings(parsing_settings_patch):
-    yield
+pytestmark = pytest.mark.usefixtures("parsing_settings_patch")
 
 
 # settings validation

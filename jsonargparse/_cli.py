@@ -27,11 +27,6 @@ DictComponentsType = dict[str, "ComponentType | DictComponentsType"]
 ComponentsType = ComponentType | list[ComponentType] | DictComponentsType | None
 
 
-def CLI(*args, **kwargs):
-    """Alias of :func:`auto_cli`."""
-    return auto_cli(*args, **kwargs)
-
-
 def auto_cli(
     components: ComponentsType,
     args: list[str] | None = None,
@@ -131,6 +126,9 @@ def auto_cli(
     for name in subcommand.split("."):
         parser = parser._subcommands_action._name_parser_map[name]  # type: ignore[union-attr]
     return _run_component(component, init.get(subcommand), parser, scoped)
+
+
+CLI = auto_cli
 
 
 def auto_parser(*args, **kwargs) -> ArgumentParser:

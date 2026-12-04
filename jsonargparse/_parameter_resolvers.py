@@ -702,8 +702,10 @@ class ParametersVisitor(LoggerProperty, ast.NodeVisitor):
         try:
             source = textwrap.dedent(inspect.getsource(self.component))
             tree = ast.parse(source)
-            assert isinstance(tree, ast.Module) and len(tree.body) == 1
-            self.component_node = tree.body[0]
+            node = tree.body[0]
+            if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                raise ValueError(f"Source code is not a function definition: {source}")
+            self.component_node = node
             args = self.component_node.args
             # self can be positional-only, e.g. in a method with a positional-only parameter
             self.self_name = (args.posonlyargs + args.args)[0].arg if self.parent else None

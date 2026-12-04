@@ -359,9 +359,9 @@ def get_types(obj: Any, logger: logging.Logger | None = None, parent: Any = None
     try:
         source = textwrap.dedent(inspect.getsource(obj))
         tree = ast.parse(source)
-        assert isinstance(tree, ast.Module) and len(tree.body) == 1
         node = tree.body[0]
-        assert isinstance(node, (ast.FunctionDef, ast.ClassDef))
+        if not isinstance(node, (ast.FunctionDef, ast.ClassDef)):
+            raise ValueError(f"Source code is not a function or class definition: {source}")
     except Exception as ex2:
         if logger:
             logger.debug(f"Failed to parse the source code for {obj}", exc_info=ex2)

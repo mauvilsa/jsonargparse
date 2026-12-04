@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import calendar
+import contextvars
 import logging
 import os
 from functools import partialmethod
@@ -14,7 +15,9 @@ from jsonargparse import (
     Namespace,
     capture_parser,
 )
-from jsonargparse._common import LoggerProperty, debug_mode_active, null_logger
+from jsonargparse._common import LoggerProperty, debug_mode_active, nested_links, null_logger
+from jsonargparse._subcommands import parse_kwargs
+from jsonargparse._typehints import dump_kwargs
 from jsonargparse._util import (
     CaptureParserException,
     get_import_path,
@@ -215,8 +218,8 @@ def unresolvable_import():
 
 
 @patch.dict("jsonargparse._util.unresolvable_import_paths")
-def test_register_unresolvable_import_paths():
-    unresolvable_import.__module__ = None
+def test_register_unresolvable_import_paths(monkeypatch):
+    monkeypatch.setattr(unresolvable_import, "__module__", None)
     with pytest.raises(ValueError, match="Not possible to determine the import path for object"):
         get_import_path(unresolvable_import)
     register_unresolvable_import_paths(import_module(__name__))
@@ -248,6 +251,22 @@ def test_object_path_serializer_reimport_differs():
 
 
 # other tests
+
+
+@pytest.mark.parametrize(
+    ["context_var", "mutate"],
+    [
+        (parse_kwargs, lambda d: d.update(key="value")),
+        (dump_kwargs, lambda d: d.update(key="value")),
+        (nested_links, lambda d: d.append({})),
+    ],
+    ids=["parse_kwargs", "dump_kwargs", "nested_links"],
+)
+def test_context_var_default_is_immutable(context_var, mutate):
+    default = contextvars.Context().run(context_var.get)
+    with pytest.raises(AttributeError):
+        mutate(default)
+    assert not default
 
 
 def test_unique():

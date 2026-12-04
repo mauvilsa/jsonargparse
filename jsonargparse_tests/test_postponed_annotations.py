@@ -117,6 +117,16 @@ def test_get_types_all_types_fail():
     ctx.match("not_defined")
 
 
+lambda_undefined_type = lambda p1: p1
+lambda_undefined_type.__annotations__ = {"p1": "not_defined"}
+
+
+def test_get_types_lambda_source_not_a_definition(logger):
+    with capture_logs(logger) as logs, pytest.raises(NameError, match="not_defined"):
+        get_types(lambda_undefined_type, logger)
+    assert "Source code is not a function or class definition" in logs.getvalue()
+
+
 def test_evaluate_postponed_annotations_all_types_fail(logger):
     params = get_params(function_all_types_fail)
     with capture_logs(logger) as logs:

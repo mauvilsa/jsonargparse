@@ -1448,7 +1448,7 @@ class ArgumentParser(ActionsContainer, argparse.ArgumentParser):
                             if cfg.get(self._subcommands_action.dest):
                                 subcommand = f"'{cfg[self._subcommands_action.dest]}'"
                             else:
-                                subcommand = f"{{{list(self._subcommands_action.choices)[0]},...}}"
+                                subcommand = f"{{{next(iter(self._subcommands_action.choices))},...}}"
                             raise NSKeyError(f"Option '{key}' is not accepted before subcommand {subcommand}")
                         raise NSKeyError(f"Option '{key}' is not accepted")
                 except (TypeError, KeyError) as ex:
