@@ -938,7 +938,7 @@ def normalize_default_value(action, default):
         default = subclass_spec_as_namespace(default)
         default.class_path = normalize_import_path(default.class_path, action._typehint)
     elif ActionTypeHint.is_return_subclass_typehint(action._typehint) and inspect.isclass(default):
-        default = {"class_path": get_import_path(default)}
+        default = {"class_path": get_code_given_class_path(default)}
     elif is_subclass_type and not allow_default_instance.get():
         from ._parameter_resolvers import UnknownDefault
 
@@ -1945,7 +1945,9 @@ def adapt_typehints(
                 return adapted
             try:
                 val_input = val
-                if isinstance(val, str):
+                if inspect.isclass(val) and ActionTypeHint.is_return_subclass_typehint(typehint):
+                    val = Namespace(class_path=get_code_given_class_path(val))
+                elif isinstance(val, str):
                     class_path = val
                     return_type = get_callable_return_type(typehint)
                     if "." not in val and return_type:

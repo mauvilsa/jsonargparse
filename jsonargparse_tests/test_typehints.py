@@ -61,7 +61,7 @@ from warnings import catch_warnings, simplefilter
 
 import pytest
 
-from jsonargparse import ArgumentError, Namespace, lazy_instance
+from jsonargparse import ArgumentError, Namespace, lazy_instance, set_parsing_settings
 from jsonargparse._common import parser_context
 from jsonargparse._optionals import (
     LiteralString,
@@ -3534,6 +3534,55 @@ def test_callable_protocol_instance_factory(parser, subtests):
         assert f"Help for --optimizer.help={__name__}.DifferentParamsOrder" in help_str
         assert "--optimizer.lr" in help_str
         assert "--optimizer.params" not in help_str
+
+
+class MyClass:
+    def __init__(self, size: int = 1):
+        self.size = size
+
+
+class MyClassFactory(Protocol):
+    def __call__(self) -> MyClass: ...
+
+
+@dataclass(frozen=True)
+class MyClassFactoryField:
+    factory: MyClassFactory = MyClass
+
+
+my_class_spec = {"class_path": f"{__name__}.MyClass", "init_args": {"size": 1}}
+
+
+@pytest.mark.parametrize(
+    ["typehint", "default", "expected"],
+    [
+        (Union[MyClassFactory, int], MyClass, my_class_spec),
+        (
+            MyClassFactoryField,
+            MyClassFactoryField(),
+            {"class_path": f"{__name__}.MyClassFactoryField", "init_args": {"factory": my_class_spec}},
+        ),
+    ],
+    ids=["union", "dataclass_default"],
+)
+def test_callable_protocol_class_default_nested_dump(parser, subclass_behavior, typehint, default, expected):
+    set_parsing_settings(subclasses_enabled=["is_pure_dataclass"])
+    parser.add_argument("--value", type=typehint, default=default)
+    dump = parser.dump(parser.parse_args([]))
+    assert json_or_yaml_load(dump) == {"value": expected}
+    assert parser.dump(parser.parse_string(dump)) == dump
+
+
+def test_callable_return_class_local_class_default(parser):
+    class LocalClass(MyClass):
+        pass
+
+    parser.add_argument("--value", type=Callable[[], MyClass], default=LocalClass)
+    cfg = parser.parse_args([])
+    assert cfg.value.class_path == f"{__name__}.{LocalClass.__qualname__}"
+    instance = parser.instantiate(cfg).value()
+    assert isinstance(instance, LocalClass)
+    assert instance.size == 1
 
 
 @pytest.mark.parametrize(

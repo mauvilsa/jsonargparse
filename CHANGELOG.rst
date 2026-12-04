@@ -298,6 +298,11 @@ Fixed
 - ``null`` in the command line for ``Optional[os.PathLike]`` gave the string
   ``"None"`` instead of ``None`` (`#1044
   <https://github.com/mauvilsa/jsonargparse/pull/1044>`__).
+- A class given as default of a callable type that returns a class, e.g.
+  ``Callable[..., Base]``, was dumped as an import path without its
+  ``init_args`` when in a union or in a dataclass default, and was rejected
+  when defined in a function (`#1045
+  <https://github.com/mauvilsa/jsonargparse/pull/1045>`__).
 
 Changed
 ^^^^^^^
