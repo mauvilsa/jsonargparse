@@ -42,7 +42,6 @@ annotated = typing_extensions_import("Annotated")
 @pytest.fixture
 def enable_subclasses(subclass_behavior):
     set_parsing_settings(subclasses_enabled=["is_pure_dataclass"])
-    yield
 
 
 BetweenThreeAndNine = restricted_number_type("BetweenThreeAndNine", float, [(">=", 3), ("<=", 9)])

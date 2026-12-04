@@ -2807,7 +2807,7 @@ def normalize_import_path(class_path, typehint):
     return get_import_path(import_object(class_path))
 
 
-dump_kwargs: ContextVar = ContextVar("dump_kwargs", default={})
+dump_kwargs: ContextVar = ContextVar("dump_kwargs", default=MappingProxyType({}))
 
 
 @contextmanager

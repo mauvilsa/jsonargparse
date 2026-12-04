@@ -288,6 +288,8 @@ class ActionLink(Action):
             raise ValueError("apply_on must be 'parse' or 'instantiate'.")
 
         # Check compute function
+        if self.compute_fn is not None and not callable(self.compute_fn):
+            raise ValueError(f"compute_fn must be callable, got {self.compute_fn!r}.")
         if self.compute_fn is None and not (isinstance(source, str) or len(source) == 1):
             raise ValueError("Multiple source keys requires a compute function.")
 
@@ -317,8 +319,8 @@ class ActionLink(Action):
             raise type(ex)(f"Invalid value for link '{link}': {ex}") from ex
 
     def call_compute_fn(self, args):
+        assert callable(self.compute_fn)
         try:
-            assert callable(self.compute_fn)
             return self.compute_fn(*args)
         except Exception as ex:
             link = self.option_strings[0]

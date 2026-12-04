@@ -1118,6 +1118,15 @@ def test_unsupported_kwarg_attr_as_keyword(logger):
     assert "kwargs attribute given as keyword parameter not supported" in logs.getvalue()
 
 
+lambda_with_kwargs = lambda p1=1, **kw: function_no_args_no_kwargs(**kw)
+
+
+def test_unsupported_lambda_with_kwargs(logger):
+    with capture_logs(logger) as logs:
+        get_params(lambda_with_kwargs, logger=logger)
+    assert "Source code is not a function definition" in logs.getvalue()
+
+
 def test_get_params_non_existent_call(logger):
     with capture_logs(logger) as logs:
         assert get_params(function_with_bug, logger=logger) == []

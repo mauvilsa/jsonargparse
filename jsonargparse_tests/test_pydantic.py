@@ -56,7 +56,6 @@ def missing_pydantic():
 @pytest.fixture
 def enable_subclasses(subclass_behavior):
     set_parsing_settings(subclasses_enabled=["is_pydantic_model"])
-    yield
 
 
 @skip_if_pydantic_v1_on_v2

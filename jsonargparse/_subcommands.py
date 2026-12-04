@@ -4,6 +4,7 @@ from argparse import Action as ArgparseAction
 from argparse import _SubParsersAction
 from contextlib import contextmanager
 from contextvars import ContextVar
+from types import MappingProxyType
 from typing import NoReturn
 
 from ._actions import filter_non_parsing_actions
@@ -15,7 +16,7 @@ from ._util import merge_config
 __all__ = ["ActionSubCommands"]
 
 
-parse_kwargs: ContextVar = ContextVar("parse_kwargs", default={})
+parse_kwargs: ContextVar = ContextVar("parse_kwargs", default=MappingProxyType({}))
 
 
 def is_branch_key(parser, key: str) -> bool:
