@@ -285,6 +285,17 @@ def test_dump_yaml_string_that_load_basic_converts_to_number(parser, value):
 
 
 @skip_if_no_pyyaml
+def test_dump_yaml_string_key_loaded_as_number(parser):
+    parser.add_argument("--dict", type=dict)
+    cfg = parser.get_defaults()
+    cfg.dict = {"1e2": 1}
+    dump = parser.dump(cfg)
+    assert dump == "dict:\n  '1e2': 1\n"
+    assert json_or_yaml_load(dump) == {"dict": {"1e2": 1}}
+    assert parser.parse_string(dump)["dict"] == {"1e2": 1}
+
+
+@skip_if_no_pyyaml
 def test_dump_header_yaml(parser):
     parser.add_argument("--int", type=int, default=1)
     parser.dump_header = ["line 1", "line 2"]
