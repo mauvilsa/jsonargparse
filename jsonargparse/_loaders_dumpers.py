@@ -386,6 +386,13 @@ def get_yaml_default_dumper():
 
     DefaultDumper.add_representer(str, represent_str)
 
+    # quote strings that the loader would resolve as numbers, e.g. "1e2" as a float
+    number_tags = {"tag:yaml.org,2002:int", "tag:yaml.org,2002:float"}
+    for first, resolvers in get_yaml_default_loader().yaml_implicit_resolvers.items():
+        for tag, regexp in resolvers:
+            if tag in number_tags:
+                DefaultDumper.add_implicit_resolver(tag, regexp, [first])
+
     yaml_default_dumper = DefaultDumper
     return yaml_default_dumper
 
