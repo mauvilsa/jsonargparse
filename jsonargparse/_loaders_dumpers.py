@@ -115,9 +115,42 @@ def get_yaml_default_loader():
     return yaml_default_loader
 
 
+def check_yaml_aliases(value) -> None:
+    """Fails if YAML aliases add more values than ``yaml_alias_max_values``, or if an alias is inside its value.
+
+    Aliases make the loaded value share objects, so the sizes are computed once per object, without expanding.
+    """
+    sizes: dict[int, int] = {}  # by object id, the number of values once aliases are expanded
+    written = 1  # values in the YAML, with an alias counting as one
+
+    def expanded_size(val) -> int:
+        nonlocal written
+        if not isinstance(val, (dict, list)):
+            return 1
+        if id(val) in sizes:
+            if sizes[id(val)] == 0:
+                raise LoadError("YAML alias inside the value that it refers to.")
+            return sizes[id(val)]
+        sizes[id(val)] = 0  # in progress
+        items = list(val.values() if isinstance(val, dict) else val)
+        written += len(items)
+        sizes[id(val)] = 1 + sum(expanded_size(v) for v in items)
+        return sizes[id(val)]
+
+    added = expanded_size(value) - written
+    limit = get_parsing_setting("yaml_alias_max_values")
+    if added > limit:
+        raise LoadError(
+            f"YAML aliases add {added} values, more than the {limit} allowed by yaml_alias_max_values. "
+            "If intended, increase it with set_parsing_settings."
+        )
+
+
 def yaml_load(stream):
     yaml = import_pyyaml("yaml_load")
     value = yaml.load(stream, Loader=get_yaml_default_loader())
+    if "*" in stream:  # only with aliases
+        check_yaml_aliases(value)
     if isinstance(value, dict) and value and all(v is None for v in value.values()):
         if len(value) == 1 and stream.strip() == next(iter(value)) + ":":
             value = stream

@@ -2497,6 +2497,11 @@ code that receives the dict decides what to do with it. Unless
 settings ``False`` an untrusted config can't trigger imports through these
 types. When validating, the denylist still applies.
 
+A YAML alias, e.g. ``*name``, repeats a value, so aliases of aliases can make a
+config of a few hundred bytes expand to millions of values. Loading fails if
+aliases add more values than the ``yaml_alias_max_values`` setting, by default
+10,000.
+
 .. note::
 
     A denylist is a mitigation, not a sandbox. A large enough set of installed

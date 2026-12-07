@@ -74,6 +74,71 @@ def test_yaml_implicit_numbers(parser, value, expected):
     assert expected == parser.parse_args([f"--val={value}"]).val
 
 
+yaml_alias_config = """
+model_a:
+  optimizer: &opt
+    lr: 0.01
+    momentum: 0.9
+model_b:
+  optimizer: *opt
+"""
+
+
+@skip_if_no_pyyaml
+@patch_parsing_settings
+def test_yaml_aliases_within_limit(parser):
+    parser.add_argument("--cfg", action="config")
+    parser.add_argument("--model_a", type=dict)
+    parser.add_argument("--model_b", type=dict)
+    set_parsing_settings(yaml_alias_max_values=2)
+    cfg = parser.parse_args([f"--cfg={yaml_alias_config}"])
+    assert cfg.model_a == cfg.model_b == {"optimizer": {"lr": 0.01, "momentum": 0.9}}
+    assert cfg.model_a["optimizer"] is not cfg.model_b["optimizer"]
+
+
+@skip_if_no_pyyaml
+@patch_parsing_settings
+def test_yaml_aliases_over_limit(parser):
+    parser.add_argument("--cfg", action="config")
+    parser.add_argument("--model_a", type=dict)
+    parser.add_argument("--model_b", type=dict)
+    set_parsing_settings(yaml_alias_max_values=1)
+    with pytest.raises(ArgumentError) as ctx:
+        parser.parse_args([f"--cfg={yaml_alias_config}"])
+    ctx.match("YAML aliases add 2 values, more than the 1 allowed by yaml_alias_max_values")
+
+
+@skip_if_no_pyyaml
+@patch_parsing_settings
+def test_yaml_aliases_limit_ignores_values_without_aliases(parser):
+    parser.add_argument("--cfg", action="config")
+    parser.add_argument("--model_a", type=dict)
+    set_parsing_settings(yaml_alias_max_values=0)
+    cfg = parser.parse_args(["--cfg=model_a: {optimizer: {lr: 0.01, momentum: 0.9}}"])
+    assert cfg.model_a == {"optimizer": {"lr": 0.01, "momentum": 0.9}}
+
+
+@skip_if_no_pyyaml
+def test_yaml_aliases_exponential_expansion(parser):
+    lines = ["obj:", '  v0: &v0 ["lol", "lol", "lol"]']
+    lines += [f"  v{n}: &v{n} [" + ", ".join([f"*v{n - 1}"] * 9) + "]" for n in range(1, 5)]
+    lines.append("  top: *v4")
+    parser.add_argument("--cfg", action="config")
+    parser.add_argument("--obj", type=dict)
+    with pytest.raises(ArgumentError) as ctx:
+        parser.parse_args(["--cfg=" + "\n".join(lines)])
+    ctx.match("YAML aliases add 57465 values, more than the 10000 allowed by yaml_alias_max_values")
+
+
+@skip_if_no_pyyaml
+def test_yaml_alias_recursive(parser):
+    parser.add_argument("--cfg", action="config")
+    parser.add_argument("--obj", type=list)
+    with pytest.raises(ArgumentError) as ctx:
+        parser.parse_args(["--cfg=obj: &x [1, *x]"])
+    ctx.match("YAML alias inside the value that it refers to")
+
+
 def test_invalid_parser_mode():
     with pytest.raises(ValueError, match="The only accepted values for parser_mode are"):
         ArgumentParser(parser_mode="invalid")

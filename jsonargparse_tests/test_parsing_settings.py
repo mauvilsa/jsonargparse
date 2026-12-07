@@ -357,6 +357,21 @@ def test_set_parse_attribute_doc_comments_failure():
         set_parsing_settings(parse_attribute_doc_comments="invalid")
 
 
+# yaml_alias_max_values
+
+
+@pytest.mark.parametrize("value", ["10", -1, True, 1.5])
+def test_set_yaml_alias_max_values_failure(value):
+    with pytest.raises(ValueError, match="yaml_alias_max_values must be a non-negative integer"):
+        set_parsing_settings(yaml_alias_max_values=value)
+
+
+def test_set_yaml_alias_max_values_success():
+    assert get_parsing_setting("yaml_alias_max_values") == 10_000
+    set_parsing_settings(yaml_alias_max_values=50_000)
+    assert get_parsing_setting("yaml_alias_max_values") == 50_000
+
+
 # enable/disable-subclasses
 
 

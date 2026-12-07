@@ -295,6 +295,7 @@ parsing_settings: dict = {
     "config_include_enabled": False,
     "parse_attribute_doc_comments": False,
     "unset_sentinel": None,
+    "yaml_alias_max_values": 10_000,
     "import_path_verdicts": dict.fromkeys(default_import_path_denylist, False),
 }
 
@@ -388,6 +389,7 @@ def set_parsing_settings(
     subclasses_enabled: list[type | str] | None = None,
     import_path_denylist: list[str] | None = None,
     import_path_allowlist: list[str] | None = None,
+    yaml_alias_max_values: int | None = None,
 ) -> None:
     """Modifies global settings that affect parser creation and parsing behavior.
 
@@ -477,6 +479,12 @@ def set_parsing_settings(
             that path out of a denied ``functools``. Paths under ``jsonargparse``
             are not accepted, since a value that names them would be able to
             change these settings.
+        yaml_alias_max_values: How many values YAML aliases may add to a
+            loaded value. An alias, e.g. ``*name``, repeats a value, and each
+            item it repeats counts, including nested ones. Values written
+            directly are not counted. Above the limit loading fails, which
+            protects from small configs that expand to huge sizes. Default is
+            ``10_000``.
 
     Raises:
         ValueError: If a setting is given an invalid value.
@@ -505,6 +513,12 @@ def set_parsing_settings(
         parsing_settings["unset_sentinel"] = Unset if unset_sentinel else None
     elif unset_sentinel is not None:
         raise ValueError(f"unset_sentinel must be a boolean, but got {unset_sentinel}.")
+    # yaml_alias_max_values
+    if yaml_alias_max_values is not None:
+        max_values = yaml_alias_max_values
+        if not isinstance(max_values, int) or isinstance(max_values, bool) or max_values < 0:
+            raise ValueError(f"yaml_alias_max_values must be a non-negative integer, but got {max_values}.")
+        parsing_settings["yaml_alias_max_values"] = max_values
     # config_read_mode
     _set_config_read_mode(
         urls_enabled=config_read_mode_urls_enabled,
