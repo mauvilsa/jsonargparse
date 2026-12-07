@@ -309,7 +309,7 @@ Fixed
   <https://github.com/mauvilsa/jsonargparse/pull/1049>`__).
 - Types from modules with non-ASCII names were shown in help with part of the
   module path, e.g. ``módulo.Genérico[int]`` instead of ``Genérico[int]``
-  (`#???? <https://github.com/mauvilsa/jsonargparse/pull/????>`__).
+  (`#1050 <https://github.com/mauvilsa/jsonargparse/pull/1050>`__).
 
 Changed
 ^^^^^^^
