@@ -21,6 +21,10 @@ Added
   and ``--option:discard`` in the command line, to choose whether the
   ``init_args`` given before are kept or discarded (`#1037
   <https://github.com/mauvilsa/jsonargparse/pull/1037>`__).
+- New ``yaml_alias_max_values`` setting in ``set_parsing_settings``, how many
+  values YAML aliases may add to a loaded config, by default 10,000
+  (`GHSA-559v-pg5m-mfhp
+  <https://github.com/mauvilsa/jsonargparse/security/advisories/GHSA-559v-pg5m-mfhp>`__).
 
 Fixed
 ^^^^^
@@ -34,6 +38,11 @@ Fixed
   class given as a subclass spec for ``Any`` raised an exception,
   ``instantiate`` didn't fail and the code got a ``Namespace`` (`#1046
   <https://github.com/mauvilsa/jsonargparse/pull/1046>`__).
+- A YAML config of a few hundred bytes using aliases of aliases could make
+  parsing take minutes and gigabytes of memory, which for configs from untrusted
+  sources was a denial of service. A YAML alias inside the value that it refers
+  to failed with ``RecursionError`` (`GHSA-559v-pg5m-mfhp
+  <https://github.com/mauvilsa/jsonargparse/security/advisories/GHSA-559v-pg5m-mfhp>`__).
 
 Changed
 ^^^^^^^
