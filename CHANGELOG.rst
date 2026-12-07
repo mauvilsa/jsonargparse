@@ -307,6 +307,9 @@ Fixed
   were dumped without quotes, so loading the dump back, e.g. a
   ``--print_config`` output, gave a float or failed for a ``str`` type (`#1049
   <https://github.com/mauvilsa/jsonargparse/pull/1049>`__).
+- Types from modules with non-ASCII names were shown in help with part of the
+  module path, e.g. ``módulo.Genérico[int]`` instead of ``Genérico[int]``
+  (`#???? <https://github.com/mauvilsa/jsonargparse/pull/????>`__).
 
 Changed
 ^^^^^^^

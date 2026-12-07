@@ -4806,6 +4806,17 @@ def test_type_to_str_literal_dotted_values_help(parser):
     assert "type: Literal['significant', '4.5', '1.0']" in help_str
 
 
+class Genérico(Generic[GenericVar]):
+    pass
+
+
+Genérico.__module__ = "paquete.módulo"
+
+
+def test_type_to_str_non_ascii_module_name():
+    assert type_to_str(Genérico[int]) == "Genérico[int]"
+
+
 # other tests
 
 

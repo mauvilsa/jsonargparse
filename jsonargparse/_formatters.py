@@ -82,7 +82,7 @@ def get_group_titles(parser: "ArgumentParser") -> dict:
             actions = filter_non_parsing_actions(group._group_actions)
             skip_types = (_ActionConfigLoad, ActionConfigFile, ActionSubCommands)
             actions = [a for a in actions if not isinstance(a, skip_types)]
-            keys = {re.sub(r"\.?[^.]+$", "", a.dest) for a in actions if "." in a.dest}
+            keys = {a.dest.rpartition(".")[0] for a in actions if "." in a.dest}
             for key in keys:
                 group_titles[prefix + key] = group.title
     return group_titles
@@ -425,8 +425,9 @@ def _get_config_key_positions(content: str) -> dict[str, tuple[int, int]]:
     try:
         node = yaml.compose(content, Loader=get_yaml_default_loader())
     except yaml.YAMLError:  # e.g. json that yaml does not accept, so positions are unknown
-        return positions
-    collect(node, "")
+        pass
+    else:
+        collect(node, "")
     return positions
 
 
