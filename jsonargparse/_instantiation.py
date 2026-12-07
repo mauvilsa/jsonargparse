@@ -44,7 +44,12 @@ def get_call_layout(params: list, open_positionals: int = 0) -> CallLayout:
     """Gets the call layout for a list of resolved parameters."""
     var_idx = next((n for n, p in enumerate(params) if p.kind == kinds.VAR_POSITIONAL), None)
     positional_only_idxs = [n for n, p in enumerate(params) if p.kind == kinds.POSITIONAL_ONLY]
-    end = var_idx if var_idx is not None else (positional_only_idxs[-1] + 1 if positional_only_idxs else 0)
+    if var_idx is not None:
+        end = var_idx
+    elif positional_only_idxs:
+        end = positional_only_idxs[-1] + 1
+    else:
+        end = 0
     positional = [p for p in params[:end] if p.kind in {kinds.POSITIONAL_ONLY, kinds.POSITIONAL_OR_KEYWORD}]
     always = [n for n, p in enumerate(positional) if p.kind == kinds.POSITIONAL_ONLY]
     return CallLayout(

@@ -83,7 +83,8 @@ def get_yaml_default_loader():
     remove_implicit_resolver(DefaultLoader, "tag:yaml.org,2002:int")
     remove_implicit_resolver(DefaultLoader, "tag:yaml.org,2002:float")
 
-    # Without YAML 1.1 sexagesimal (base 60) numbers, e.g. 10:30, which YAML 1.2 removed
+    # The int and float regexes of PyYAML's yaml/resolver.py, kept as close to them as possible, but
+    # without YAML 1.1 sexagesimal (base 60) numbers, e.g. 10:30, which YAML 1.2 removed
     DefaultLoader.add_implicit_resolver(
         "tag:yaml.org,2002:int",
         re.compile(
@@ -459,8 +460,12 @@ def dump_using_format(
 ) -> str:
     if dump_format == "parser_mode":
         mode = base_parser_mode(parser.parser_mode)
-        is_yaml = mode.startswith("omegaconf") or (mode == "json_or_yaml" and pyyaml_available)
-        dump_format = mode if mode in dumpers else ("yaml" if is_yaml else "json")
+        if mode in dumpers:
+            dump_format = mode
+        elif mode.startswith("omegaconf") or (mode == "json_or_yaml" and pyyaml_available):
+            dump_format = "yaml"
+        else:
+            dump_format = "json"
     if with_comments or provenance is not None:
         if f"{dump_format}_comments" not in dumpers:
             if dump_format == "yaml":

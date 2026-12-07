@@ -3341,7 +3341,7 @@ def typehint_from_action(action_or_typehint):
     return action_or_typehint
 
 
-module_prefix_pattern = re.compile(r"(?<![\w.])(?:[A-Za-z_][A-Za-z0-9_]*\.)+")
+module_prefix_pattern = re.compile(r"(?<![\w.])(?:[^\W\d]\w*\.)+")
 none_type_pattern = re.compile(r"\bNone(Type)?\b")
 type_arg_prefix = "jsonargparseTypeArg"
 type_arg_pattern = re.compile(rf"\b{type_arg_prefix}\d+\b")
