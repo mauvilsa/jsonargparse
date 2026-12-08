@@ -1814,7 +1814,7 @@ def test_class_path_change_kept_init_args_default_config_files(parser, tmp_cwd, 
 
 
 class UnsetTypeInSignature:
-    def __init__(self, p: Union[_UnsetType, bool] = Unset):
+    def __init__(self, p: Union[_UnsetType, bool] = False):
         pass
 
 
