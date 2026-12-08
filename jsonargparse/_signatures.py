@@ -455,6 +455,8 @@ class SignatureArguments(LoggerProperty):
             return
         if is_factory_class(default):
             default = param.parent.__dataclass_fields__[name].default_factory()
+            if default is Unset:
+                deprecation_warning_unset_in_signature()
         if annotation == inspect_empty:
             if fail_untyped == "all":
                 raise ValueError(

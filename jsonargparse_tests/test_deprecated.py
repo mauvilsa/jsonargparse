@@ -1834,13 +1834,19 @@ def test_unset_type_in_signature_deprecation(parser):
     assert not any("import path denylist" in str(x.message) for x in w)
 
 
-def test_unset_default_in_signature_deprecation(parser):
+@dataclasses.dataclass
+class UnsetDefaultFactoryInSignature:
+    p: Any = dataclasses.field(default_factory=lambda: Unset)
+
+
+@pytest.mark.parametrize("cls", [UnsetDefaultInSignature, UnsetDefaultFactoryInSignature])
+def test_unset_default_in_signature_deprecation(parser, cls):
     with catch_warnings(record=True) as w:
-        parser.add_class_arguments(UnsetDefaultInSignature)
+        parser.add_class_arguments(cls)
     assert_deprecation_warn(
         w,
         message="jsonargparse.Unset is only intended for checking whether a parsed value was not given",
-        code="parser.add_class_arguments(UnsetDefaultInSignature)",
+        code="parser.add_class_arguments(cls)",
     )
 
 
