@@ -1227,6 +1227,43 @@ def import_paths_not_enforced(path: str, message: str) -> None:
     )
 
 
+unset_in_signature_message = (
+    "jsonargparse.Unset is only intended for checking whether a parsed value was not given, so using it as a "
+    "type or default is deprecated and from v5.0.0 it will fail. Signatures should make sense without "
+    "jsonargparse, so for a sentinel define one of your own, e.g. UNSET for x: int | UnsetType = UNSET."
+)
+
+
+def deprecation_warning_unset_in_signature() -> None:
+    """Warns when Unset is used as a type or default.
+
+    Remove in v5.0.0, where this raises ValueError.
+    """
+    deprecation_warning("unset_in_signature", unset_in_signature_message, stacklevel=stacklevel_outside_parsing())
+
+
+unset_import_paths = {"jsonargparse.Unset", "jsonargparse._common.Unset"}
+
+
+def unset_import_path_deprecation(path: str) -> bool:
+    """Warns when a config value is an import path of Unset, which only signatures that use Unset could dump.
+
+    Returns True for such a path when the denylist is not enforced, so that the denylist warning, which suggests an
+    allowlist that doesn't accept jsonargparse paths, is not given. Remove in v5.0.0, where such signatures fail.
+    """
+    from ._common import get_parsing_setting
+
+    if path not in unset_import_paths or get_parsing_setting("import_paths_enforced"):
+        return False
+    deprecation_warning(
+        "unset_import_path",
+        f"Config value '{path}' is deprecated and from v5.0.0 it will fail. It is dumped only by signatures "
+        "that use jsonargparse.Unset, which is deprecated. Removing the entry gives the default instead.",
+        stacklevel=stacklevel_outside_parsing(),
+    )
+    return True
+
+
 def renamed_parameter_warning(renames: dict[str, str], stacklevel: int = 1):
 
     def decorator(func):

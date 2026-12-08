@@ -58,6 +58,7 @@ from ._actions import (
 )
 from ._common import (
     ImportDenied,
+    _UnsetType,
     check_import_path,
     config_schema_key,
     get_generic_origin,
@@ -462,6 +463,10 @@ class ActionTypeHint(Action):
 
         if is_subclass(typehint, Namespace):
             raise ValueError("jsonargparse.Namespace is only intended for parsing results and not supported as a type.")
+        if is_subclass(typehint, _UnsetType):
+            from ._deprecated import deprecation_warning_unset_in_signature
+
+            deprecation_warning_unset_in_signature()
 
         supported = (
             typehint in root_types
