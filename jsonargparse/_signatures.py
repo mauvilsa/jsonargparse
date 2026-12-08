@@ -11,11 +11,13 @@ from typing import Any, Literal, Optional, Union
 from ._actions import _ActionConfigLoad
 from ._common import (
     LoggerProperty,
+    Unset,
     get_generic_origin,
     get_unaliased_type,
     is_final_class,
     is_subclass,
     is_subclasses_disabled,
+    unset_not_supported_message,
 )
 from ._instantiation import (
     CallLayout,
@@ -454,6 +456,8 @@ class SignatureArguments(LoggerProperty):
             annotation = unvalidatable_replaced
         if default == inspect_empty:
             default = param.default
+            if default is Unset:
+                raise ValueError(f'Unable to add parameter "{name}" from "{src}": {unset_not_supported_message}')
             remember_sentinel_import_path(default, annotation, param.component)
             if default == inspect_empty and get_typehint_origin(annotation) in not_required_types:
                 default = SUPPRESS

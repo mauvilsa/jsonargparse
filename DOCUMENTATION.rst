@@ -376,6 +376,9 @@ given.
   ``default=None``.
 - Any other value – the given value, or the default.
 
+:obj:`.Unset` is in the public API so that parsed values can be checked against
+it. It is not meant to be used as a type or default.
+
 Example:
 
 .. testcode:: unset-values

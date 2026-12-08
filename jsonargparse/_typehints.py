@@ -59,6 +59,7 @@ from ._actions import (
 )
 from ._common import (
     ImportDenied,
+    _UnsetType,
     check_import_path,
     command_line_source,
     config_schema_key,
@@ -76,6 +77,7 @@ from ._common import (
     parent_parser,
     parse_logger,
     parser_context,
+    unset_not_supported_message,
     validating_defaults,
     validating_values,
 )
@@ -476,6 +478,8 @@ class ActionTypeHint(Action):
 
         if is_subclass(typehint, Namespace):
             raise ValueError("jsonargparse.Namespace is only intended for parsing results and not supported as a type.")
+        if is_subclass(typehint, _UnsetType):
+            raise ValueError(unset_not_supported_message)
 
         supported = (
             typehint in root_types
