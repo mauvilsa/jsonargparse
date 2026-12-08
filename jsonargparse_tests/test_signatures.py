@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import dataclasses
 import functools
 import json
 import operator
@@ -433,11 +434,16 @@ class UnsetAsDefault:
         pass  # pragma: no cover
 
 
-@pytest.mark.parametrize("cls", [UnsetAsType, UnsetAsDefault])
+@dataclasses.dataclass
+class UnsetAsDefaultFactory:
+    a1: Any = dataclasses.field(default_factory=lambda: Unset)
+
+
+@pytest.mark.parametrize("cls", [UnsetAsType, UnsetAsDefault, UnsetAsDefaultFactory])
 def test_add_class_parameter_with_unset_error(parser, cls):
     with pytest.raises(ValueError) as ctx:
         parser.add_class_arguments(cls)
-    ctx.match(f'Unable to add parameter "a1" from ".*{cls.__name__}.__init__"')
+    ctx.match(f'Unable to add parameter "a1" from ".*{cls.__name__}')
     ctx.match("jsonargparse.Unset is only intended for checking whether a parsed value was not given")
 
 

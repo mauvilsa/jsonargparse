@@ -66,10 +66,6 @@ class _UnsetType:
 
 
 Unset = _UnsetType()
-unset_not_supported_message = (
-    "jsonargparse.Unset is only intended for checking whether a parsed value was not given, and not supported as a "
-    "type or default. For a sentinel define one of your own, e.g. UNSET for x: int | UnsetType = UNSET."
-)
 
 
 parent_parser: ContextVar[ArgumentParser | None] = ContextVar("parent_parser", default=None)

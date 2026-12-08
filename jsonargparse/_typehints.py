@@ -77,7 +77,6 @@ from ._common import (
     parent_parser,
     parse_logger,
     parser_context,
-    unset_not_supported_message,
     validating_defaults,
     validating_values,
 )
@@ -394,6 +393,12 @@ def strip_required_typehint(typehint, is_required: bool, source: str):
         )
     assert len(typehint.__args__) == 1, "(Not)Required requires a single type argument"
     return strip_read_only(typehint.__args__[0])
+
+
+unset_not_supported_message = (
+    "jsonargparse.Unset is only intended for checking whether a parsed value was not given, and not supported as a "
+    "type or default. For a sentinel define one of your own, e.g. UNSET for x: int | UnsetType = UNSET."
+)
 
 
 class ActionTypeHint(Action):

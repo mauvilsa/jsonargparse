@@ -17,7 +17,6 @@ from ._common import (
     is_final_class,
     is_subclass,
     is_subclasses_disabled,
-    unset_not_supported_message,
 )
 from ._instantiation import (
     CallLayout,
@@ -57,6 +56,7 @@ from ._typehints import (
     sort_unions_in_typehint,
     strip_required_typehint,
     type_to_str,
+    unset_not_supported_message,
 )
 from ._util import (
     NoneType,
@@ -456,8 +456,7 @@ class SignatureArguments(LoggerProperty):
             annotation = unvalidatable_replaced
         if default == inspect_empty:
             default = param.default
-            if default is Unset:
-                raise ValueError(f'Unable to add parameter "{name}" from "{src}": {unset_not_supported_message}')
+            check_unset_default(default, name, src)
             remember_sentinel_import_path(default, annotation, param.component)
             if default == inspect_empty and get_typehint_origin(annotation) in not_required_types:
                 default = SUPPRESS
@@ -501,6 +500,7 @@ class SignatureArguments(LoggerProperty):
             return
         if is_factory_class(default):
             default = param.parent.__dataclass_fields__[name].default_factory()
+            check_unset_default(default, name, src)
         if annotation == inspect_empty:
             if fail_untyped == "all":
                 raise ValueError(
@@ -742,6 +742,12 @@ class SignatureArguments(LoggerProperty):
                     group.instantiate_class = group_bind_callable
                 group.call_layout = call_layout
         return group
+
+
+def check_unset_default(default, name: str, src) -> None:
+    """Raises when a signature default is Unset, which is only intended for checking parsed values."""
+    if default is Unset:
+        raise ValueError(f'Unable to add parameter "{name}" from "{src}": {unset_not_supported_message}')
 
 
 def remember_sentinel_import_path(default, annotation, component) -> None:
