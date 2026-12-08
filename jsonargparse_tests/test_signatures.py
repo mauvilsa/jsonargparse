@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import dataclasses
 import functools
 import json
 import operator
@@ -15,9 +16,11 @@ from jsonargparse import (
     ActionParser,
     ArgumentError,
     Namespace,
+    Unset,
     add_instantiator,
     lazy_instance,
 )
+from jsonargparse._common import _UnsetType
 from jsonargparse._optionals import docstring_parser_support, typing_extensions_import
 from jsonargparse._subcommands import find_action
 from jsonargparse._typehints import NotRequired, ReadOnly, Untyped, type_to_str
@@ -419,6 +422,34 @@ def test_add_class_parameter_with_unusable_type_error_context(parser):
         parser.add_class_arguments(UnusableType, "c")
     ctx.match('Unable to add parameter "a2" from ".*UnusableType.__init__"')
     ctx.match("jsonargparse.Namespace is only intended for parsing results")
+
+
+class UnsetAsType:
+    def __init__(self, a1: Union[_UnsetType, bool] = False):
+        pass  # pragma: no cover
+
+
+class UnsetAsDefault:
+    def __init__(self, a1: Any = Unset):
+        pass  # pragma: no cover
+
+
+@dataclasses.dataclass
+class UnsetAsDefaultFactory:
+    a1: Any = dataclasses.field(default_factory=lambda: Unset)
+
+
+@pytest.mark.parametrize("cls", [UnsetAsType, UnsetAsDefault, UnsetAsDefaultFactory])
+def test_add_class_parameter_with_unset_error(parser, cls):
+    with pytest.raises(ValueError) as ctx:
+        parser.add_class_arguments(cls)
+    ctx.match(f'Unable to add parameter "a1" from ".*{cls.__name__}')
+    ctx.match("jsonargparse.Unset is only intended for checking whether a parsed value was not given")
+
+
+def test_add_argument_unset_type_error(parser):
+    with pytest.raises(ValueError, match="jsonargparse.Unset is only intended"):
+        parser.add_argument("--a1", type=Union[_UnsetType, bool])
 
 
 class WithinSubcommand:

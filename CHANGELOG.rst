@@ -433,6 +433,9 @@ Changed
   ``validate_subclass_spec_in_any=True``, so an invalid subclass spec, e.g. with
   a misspelled ``class_path``, fails the parsing instead of reaching the code as
   a dict (`#1047 <https://github.com/mauvilsa/jsonargparse/pull/1047>`__).
+- Using ``Unset`` as a type or default, e.g. ``x: Union[type(Unset), bool] =
+  Unset`` in a signature, now fails, since it is only for checking parsed values
+  (`#1052 <https://github.com/mauvilsa/jsonargparse/pull/1052>`__).
 
 Removed
 ^^^^^^^
@@ -495,6 +498,10 @@ Deprecated
   namespace=b, defaults=False, env=False)`` as the replacement, instead of
   saying there is none (`#1046
   <https://github.com/mauvilsa/jsonargparse/pull/1046>`__).
+- Using ``Unset`` as a type or default, e.g. ``x: Union[type(Unset), bool] =
+  Unset`` in a signature, and loading the ``jsonargparse._common.Unset`` config
+  values that such signatures dump. From v5.0.0 they fail (`#1051
+  <https://github.com/mauvilsa/jsonargparse/pull/1051>`__).
 
 
 v4.53.0 (2026-10-23)

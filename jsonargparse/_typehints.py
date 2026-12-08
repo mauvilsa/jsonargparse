@@ -59,6 +59,7 @@ from ._actions import (
 )
 from ._common import (
     ImportDenied,
+    _UnsetType,
     check_import_path,
     command_line_source,
     config_schema_key,
@@ -394,6 +395,12 @@ def strip_required_typehint(typehint, is_required: bool, source: str):
     return strip_read_only(typehint.__args__[0])
 
 
+unset_not_supported_message = (
+    "jsonargparse.Unset is only intended for checking whether a parsed value was not given, and not supported as a "
+    "type or default. For a sentinel define one of your own, e.g. UNSET for x: int | UnsetType = UNSET."
+)
+
+
 class ActionTypeHint(Action):
     """Action to parse a type hint."""
 
@@ -476,6 +483,8 @@ class ActionTypeHint(Action):
 
         if is_subclass(typehint, Namespace):
             raise ValueError("jsonargparse.Namespace is only intended for parsing results and not supported as a type.")
+        if is_subclass(typehint, _UnsetType):
+            raise ValueError(unset_not_supported_message)
 
         supported = (
             typehint in root_types
