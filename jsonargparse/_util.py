@@ -197,6 +197,10 @@ def import_object(name: str, check_path: bool = True):
     if not all(x.isidentifier() for x in name.split(".")):
         raise ValueError(f"Unexpected import path format: {name}")
     if check_path:
+        from ._deprecated import unset_import_path_deprecation
+
+        if unset_import_path_deprecation(name):
+            return import_object(name, check_path=False)
         check_import_path(name)
     name_module, name_object = name.rsplit(".", 1)
     try:

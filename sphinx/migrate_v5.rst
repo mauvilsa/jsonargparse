@@ -85,6 +85,12 @@ changes:
   ``prior_init_args: keep`` next to the ``class_path``, or in the command line
   ``--model:keep=Other``, see :ref:`prior-init-args`. Unlike in v4, ``keep``
   does not carry over defaults from the signature of the previous class.
+- **Unset can't be used as a type or default.** Gives a deprecation warning in
+  v4. :obj:`.Unset` is only for checking whether a parsed value was not given.
+  A signature that uses it, e.g. ``x: Union[type(Unset), bool] = Unset``, fails
+  in v5, and so does the ``jsonargparse._common.Unset`` value that it dumped in
+  configs. Define a sentinel of your own instead, and remove those entries from
+  configs, so that they get the default.
 - **Configs can no longer import and instantiate anything.** See `Subclass specs
   and import paths`_ below.
 - **Function and method groups are instantiated.** For a group added by

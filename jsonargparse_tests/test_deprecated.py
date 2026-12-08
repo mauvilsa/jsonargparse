@@ -12,7 +12,7 @@ from importlib import import_module
 from inspect import getmodule as inspect_getmodule
 from io import StringIO
 from types import ModuleType
-from typing import Any, Optional
+from typing import Any, Optional, Union
 from unittest.mock import patch
 from warnings import catch_warnings
 
@@ -25,6 +25,7 @@ from jsonargparse import (
     ArgumentError,
     ArgumentParser,
     Namespace,
+    Unset,
     auto_cli,
     compose_dataclasses,
     get_config_read_mode,
@@ -34,7 +35,7 @@ from jsonargparse import (
     set_parsing_settings,
     set_url_support,
 )
-from jsonargparse._common import ImportDenied
+from jsonargparse._common import ImportDenied, _UnsetType
 from jsonargparse._deprecated import (
     ActionEnum,
     ActionJsonnetExtVars,
@@ -1810,3 +1811,49 @@ def test_class_path_change_kept_init_args_default_config_files(parser, tmp_cwd, 
     assert_deprecation_warn(w, message="Changing class_path from", code='cfg = parser.parse_args([f"--obj=')
     assert "discarding init_args: {'param': '0'}" in logs.getvalue()
     assert Namespace(p=2) == cfg.obj.init_args
+
+
+class UnsetTypeInSignature:
+    def __init__(self, p: Union[_UnsetType, bool] = Unset):
+        pass
+
+
+class UnsetDefaultInSignature:
+    def __init__(self, p: Any = Unset):
+        pass
+
+
+def test_unset_type_in_signature_deprecation(parser):
+    with catch_warnings(record=True) as w:
+        parser.add_class_arguments(UnsetTypeInSignature)
+    assert_deprecation_warn(
+        w,
+        message="jsonargparse.Unset is only intended for checking whether a parsed value was not given",
+        code="parser.add_class_arguments(UnsetTypeInSignature)",
+    )
+    assert not any("import path denylist" in str(x.message) for x in w)
+
+
+def test_unset_default_in_signature_deprecation(parser):
+    with catch_warnings(record=True) as w:
+        parser.add_class_arguments(UnsetDefaultInSignature)
+    assert_deprecation_warn(
+        w,
+        message="jsonargparse.Unset is only intended for checking whether a parsed value was not given",
+        code="parser.add_class_arguments(UnsetDefaultInSignature)",
+    )
+
+
+@pytest.mark.parametrize("value", ["jsonargparse.Unset", "jsonargparse._common.Unset"])
+def test_unset_in_config_deprecation(parser, value):
+    with catch_warnings(record=True):
+        parser.add_argument("--p", type=Union[_UnsetType, bool], default=False)
+    with catch_warnings(record=True) as w:
+        cfg = parser.parse_string(f"p: {value}")
+    assert cfg.p is Unset
+    assert_deprecation_warn(
+        w,
+        message=f"Config value '{value}' is deprecated",
+        code='cfg = parser.parse_string(f"p: {value}")',
+    )
+    assert not any("import path denylist" in str(x.message) for x in w)
