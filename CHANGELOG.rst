@@ -12,7 +12,7 @@ The semantic versioning only considers the public API as described in
 paths are considered internals and can change in minor and patch releases.
 
 
-v4.54.0 (unreleased)
+v4.54.0 (2026-12-09)
 --------------------
 
 Added
