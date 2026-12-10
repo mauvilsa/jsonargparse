@@ -609,9 +609,20 @@ def pathlike_deserializer(value) -> str:
     return str(value)
 
 
+def decimal_deserializer(value):
+    from decimal import Decimal
+
+    # A float has already lost the digits beyond what it can represent, so use
+    # its shortest representation, e.g. Decimal(str(0.1)) is Decimal("0.1")
+    # whereas Decimal(0.1) is 0.1000000000000000055511151231257827021181583404541015625
+    if isinstance(value, float):
+        value = str(value)
+    return Decimal(value)
+
+
 register_type(os.PathLike, str, pathlike_deserializer)
 register_type(complex)
-register_type_on_first_use("decimal.Decimal", float)
+register_type_on_first_use("decimal.Decimal", float, decimal_deserializer)
 register_type_on_first_use("uuid.UUID")
 
 for _path in [pathlib.Path, pathlib.PosixPath, pathlib.WindowsPath]:

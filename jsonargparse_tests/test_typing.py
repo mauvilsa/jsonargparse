@@ -641,6 +641,14 @@ def test_decimal(parser):
     assert json_or_yaml_load(parser.dump(cfg)) == {"decimal": 0.1}
 
 
+def test_decimal_precision_from_config(parser):
+    parser.add_argument("--decimal", type=Decimal, default=Decimal("0"))
+    # a float in a config must not gain the digits of its binary representation
+    assert parser.parse_string("decimal: 0.1").decimal == Decimal("0.1")
+    cfg = parser.parse_args(["--decimal=0.1"])
+    assert parser.parse_string(parser.dump(cfg)).decimal == Decimal("0.1")
+
+
 def test_uuid(parser):
     id1 = uuid.uuid4()
     id2 = uuid.uuid4()

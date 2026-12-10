@@ -310,6 +310,11 @@ Fixed
 - Types from modules with non-ASCII names were shown in help with part of the
   module path, e.g. ``módulo.Genérico[int]`` instead of ``Genérico[int]``
   (`#1050 <https://github.com/mauvilsa/jsonargparse/pull/1050>`__).
+- ``Decimal`` values given as a float in a config, e.g. ``decimal: 0.1``, got
+  the digits of the float's binary representation,
+  ``0.1000000000000000055511151231257827021181583404541015625``, instead of the
+  number as written, as when given in the command line (`#1053
+  <https://github.com/mauvilsa/jsonargparse/pull/1053>`__).
 
 Changed
 ^^^^^^^
