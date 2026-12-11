@@ -6,6 +6,7 @@ import operator
 import re
 import uuid
 from collections import Counter, abc
+from decimal import Decimal
 from enum import Enum
 from types import ModuleType
 from typing import Any, Callable, Optional, Tuple, Union
@@ -88,6 +89,8 @@ basic_type_schemas: dict[Any, dict] = {
     bool: {"type": "boolean"},
     int: {"type": "integer"},
     float: {"type": "number"},
+    # dumped as a string, but a config can also give it as a number
+    Decimal: {"type": ["number", "string"]},
     str: {"type": "string"},
     NoneType: {"type": "null"},
     dict: {"type": "object"},
@@ -305,7 +308,7 @@ def get_dest_consts(parser) -> dict:
 
 
 def registered_type_schema(typehint, registered) -> dict:
-    # types registered with a serializer that is a basic type are dumped as that type, e.g. Decimal as float
+    # types registered with a serializer that is a basic type are dumped as that type
     schema = dict(basic_type_schemas.get(registered.serializer, {"type": "string"}))
     restrictions = getattr(typehint, "_restrictions", None)
     if restrictions and getattr(typehint, "_join", "and") == "and":

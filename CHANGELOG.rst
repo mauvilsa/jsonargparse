@@ -310,6 +310,11 @@ Fixed
 - Types from modules with non-ASCII names were shown in help with part of the
   module path, e.g. ``módulo.Genérico[int]`` instead of ``Genérico[int]``
   (`#1050 <https://github.com/mauvilsa/jsonargparse/pull/1050>`__).
+- ``Decimal`` values given as a float in a config, e.g. ``decimal: 0.1``, got
+  the digits of the float's binary representation,
+  ``0.1000000000000000055511151231257827021181583404541015625``, instead of the
+  number as written, as when given in the command line (`#1053
+  <https://github.com/mauvilsa/jsonargparse/pull/1053>`__).
 
 Changed
 ^^^^^^^
@@ -436,6 +441,9 @@ Changed
 - Using ``Unset`` as a type or default, e.g. ``x: Union[type(Unset), bool] =
   Unset`` in a signature, now fails, since it is only for checking parsed values
   (`#1052 <https://github.com/mauvilsa/jsonargparse/pull/1052>`__).
+- ``Decimal`` values are dumped as a string, e.g. ``"0.1"``, instead of a float,
+  so that a dump keeps the digits a ``Decimal`` can hold (`#1053
+  <https://github.com/mauvilsa/jsonargparse/pull/1053>`__).
 
 Removed
 ^^^^^^^
