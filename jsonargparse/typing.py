@@ -614,21 +614,15 @@ def decimal_deserializer(value):
 
     # A float has already lost the digits beyond what it can represent, so use
     # its shortest representation, e.g. Decimal(str(0.1)) is Decimal("0.1")
-    # whereas Decimal(0.1) is 0.1000000000000000055511151231257827021181583404541015625
     if isinstance(value, float):
         value = str(value)
     return Decimal(value)
 
 
-def decimal_serializer(value) -> str:
-    # Dumping as a float would round the digits a Decimal can hold, so dump the
-    # number as written
-    return str(value)
-
-
 register_type(os.PathLike, str, pathlike_deserializer)
 register_type(complex)
-register_type_on_first_use("decimal.Decimal", decimal_serializer, decimal_deserializer)
+# dumped as a string, since a float would round the digits a Decimal can hold
+register_type_on_first_use("decimal.Decimal", str, decimal_deserializer)
 register_type_on_first_use("uuid.UUID")
 
 for _path in [pathlib.Path, pathlib.PosixPath, pathlib.WindowsPath]:

@@ -9,6 +9,7 @@ import uuid
 from abc import ABC, abstractmethod
 from calendar import Calendar
 from collections import Counter
+from decimal import Decimal
 from enum import Enum
 from importlib.util import find_spec
 from typing import (
@@ -491,6 +492,11 @@ def test_uuid_type(parser):
     assert schema["type"] == "string"
     assert schema["format"] == "uuid"
     assert re.match(schema["pattern"], str(uuid.uuid4()))
+
+
+def test_decimal_type(parser):
+    parser.add_argument("--decimal", type=Decimal)
+    assert get_schema(parser)["properties"]["decimal"] == {"type": ["number", "string"]}
 
 
 def test_path_type(parser):
