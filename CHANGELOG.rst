@@ -318,6 +318,9 @@ Fixed
 
 Changed
 ^^^^^^^
+- ``Decimal`` values are dumped as a string, e.g. ``"0.1"``, instead of a float,
+  so that a dump keeps the digits a ``Decimal`` can hold (`#1053
+  <https://github.com/mauvilsa/jsonargparse/pull/1053>`__).
 - The print config argument now defaults to ``--print_<config_arg_name>``,
   instead of always being ``--print_config`` (`#969
   <https://github.com/mauvilsa/jsonargparse/pull/969>`__).

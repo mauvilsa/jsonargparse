@@ -620,9 +620,15 @@ def decimal_deserializer(value):
     return Decimal(value)
 
 
+def decimal_serializer(value) -> str:
+    # Dumping as a float would round the digits a Decimal can hold, so dump the
+    # number as written
+    return str(value)
+
+
 register_type(os.PathLike, str, pathlike_deserializer)
 register_type(complex)
-register_type_on_first_use("decimal.Decimal", float, decimal_deserializer)
+register_type_on_first_use("decimal.Decimal", decimal_serializer, decimal_deserializer)
 register_type_on_first_use("uuid.UUID")
 
 for _path in [pathlib.Path, pathlib.PosixPath, pathlib.WindowsPath]:
