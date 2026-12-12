@@ -315,6 +315,11 @@ Fixed
   ``0.1000000000000000055511151231257827021181583404541015625``, instead of the
   number as written, as when given in the command line (`#1053
   <https://github.com/mauvilsa/jsonargparse/pull/1053>`__).
+- Setting a ``Namespace`` key inside a dict value, e.g. ``cfg["d.items"] = 1``,
+  stored the key with an invisible ``\u200b`` prefix when its name matched a
+  ``Namespace`` method, and replaced the dict with a ``Namespace`` when such a
+  key was a branch, e.g. ``cfg["d.get.x"] = 1`` (`#1054
+  <https://github.com/mauvilsa/jsonargparse/pull/1054>`__).
 
 Changed
 ^^^^^^^
