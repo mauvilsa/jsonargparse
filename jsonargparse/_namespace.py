@@ -171,7 +171,7 @@ class Namespace(argparse.Namespace):
     def _parse_required_key(self, key: str) -> tuple[str, "Namespace", str]:
         """Same as _parse_key but raises KeyError if key not found."""
         leaf_key, parent_ns, parent_key = self._parse_key(key)
-        if parent_ns is None or not hasattr(parent_ns, leaf_key):
+        if parent_ns is None or not _has_key(parent_ns, leaf_key):
             raise NSKeyError(f'Key "{key}" not found in namespace.')
         return leaf_key, parent_ns, parent_key
 
@@ -218,6 +218,8 @@ class Namespace(argparse.Namespace):
     def __getitem__(self, key: str) -> Any:
         """Gets an item from a possibly nested namespace."""
         leaf_key, parent_ns, _ = self._parse_required_key(key)
+        if isinstance(parent_ns, dict):
+            return parent_ns[leaf_key]
         return getattr(parent_ns, leaf_key)
 
     def __delitem__(self, key: str) -> None:
@@ -233,6 +235,8 @@ class Namespace(argparse.Namespace):
             leaf_key, parent_ns, _ = self._parse_required_key(key)
         except KeyError:
             return False
+        if isinstance(parent_ns, dict):
+            return leaf_key in parent_ns
         return leaf_key in parent_ns.__dict__
 
     def __bool__(self) -> bool:
@@ -397,6 +401,12 @@ def get_non_meta_sorted_keys(namespace: Namespace) -> list[str]:
 def get_value_and_parent(namespace: Namespace, key: str) -> tuple[Any, Namespace, str]:
     leaf_key, parent_ns, _ = namespace._parse_required_key(key)
     return parent_ns[leaf_key], parent_ns, leaf_key
+
+
+def _has_key(parent: Any, key: str) -> bool:
+    if isinstance(parent, dict):
+        return key in parent
+    return hasattr(parent, key)
 
 
 def _get_provenance_dict(namespace: Namespace) -> dict[str, ValueSource]:

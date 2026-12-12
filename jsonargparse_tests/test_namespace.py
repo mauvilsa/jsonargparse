@@ -97,6 +97,19 @@ def test_set_item_nested_dict_clashing_branch_key():
     assert "d.items.b" not in ns
 
 
+def test_get_item_nested_dict_keys():
+    ns = Namespace(d={"a": 1})
+    assert "d.a" in ns
+    assert ns["d.a"] == 1
+    assert "d.items" not in ns
+    assert ns.get("d.items") is None
+    with pytest.raises(KeyError):
+        ns["d.items"]
+    ns["d.items"] = 2
+    assert "d.items" in ns
+    assert ns["d.items"] == 2
+
+
 @pytest.mark.parametrize("key", [None, True, False, 1, 2.3])
 def test_contains_non_str_key(key):
     ns = Namespace()
