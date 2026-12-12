@@ -146,19 +146,26 @@ class Namespace(argparse.Namespace):
         key_split = split_key(key)
         if any(k == "" for k in key_split):
             raise NSKeyError(f'Empty nested key: "{key}".')
-        key_split = [add_clash_mark(k) for k in key_split]
-        leaf_key = key_split[-1]
+        leaf_key = add_clash_mark(key_split[-1])
         parent_ns: Namespace = self
         parent_key = ""
         if len(key_split) > 1:
-            parent_key = ".".join(key_split[:-1])
+            parent_key = ".".join(add_clash_mark(k) for k in key_split[:-1])
             for subkey in key_split[:-1]:
-                if hasattr(parent_ns, subkey) or (isinstance(parent_ns, dict) and subkey in parent_ns):
-                    parent_ns = parent_ns[subkey]
-                    if parent_ns is not None and not isinstance(parent_ns, (Namespace, dict)):
+                if isinstance(parent_ns, dict):
+                    # keys of a dict are its own, so they don't get a clash mark
+                    if subkey not in parent_ns:
                         return leaf_key, None, parent_key
+                    parent_ns = parent_ns[subkey]
                 else:
+                    subkey = add_clash_mark(subkey)
+                    if not hasattr(parent_ns, subkey):
+                        return leaf_key, None, parent_key
+                    parent_ns = getattr(parent_ns, subkey)
+                if parent_ns is not None and not isinstance(parent_ns, (Namespace, dict)):
                     return leaf_key, None, parent_key
+            if isinstance(parent_ns, dict):
+                leaf_key = key_split[-1]
         return leaf_key, parent_ns, parent_key
 
     def _parse_required_key(self, key: str) -> tuple[str, "Namespace", str]:
