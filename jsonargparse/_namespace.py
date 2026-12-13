@@ -148,7 +148,7 @@ class Namespace(argparse.Namespace):
             raise NSKeyError(f'Empty nested key: "{key}".')
         key_split = [add_clash_mark(k) for k in key_split]
         leaf_key = key_split[-1]
-        parent_ns: Namespace = self
+        parent_ns: Namespace | None = self
         parent_key = ""
         if len(key_split) > 1:
             parent_key = ".".join(key_split[:-1])
