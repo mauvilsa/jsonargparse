@@ -2186,6 +2186,76 @@ def test_subclass_forwarded_positional_only(parser):
     assert (init.p.x, init.p.y, init.p.z) == (2, 4, 3)
 
 
+class RejectsVarPositional:
+    """Like torch.nn.Module, which accepts *args only to reject them, or to forward them in multiple inheritance."""
+
+    call_super_init = False
+
+    def __init__(self, *args: Any, **kwargs: Any):
+        if self.call_super_init is False and bool(args):
+            raise TypeError(f"{type(self).__name__}.__init__() takes 1 positional argument but {len(args) + 1} given")
+        if self.call_super_init:
+            super().__init__(*args, **kwargs)
+
+
+class RejectsVarPositionalChild(RejectsVarPositional):
+    pass
+
+
+def test_subclass_var_positional_only_in_guard_clause(parser):
+    parser.add_argument("--m", type=RejectsVarPositional)
+    cfg = parser.parse_args([f"--m={__name__}.RejectsVarPositionalChild"])
+    assert cfg.m == Namespace(class_path=f"{__name__}.RejectsVarPositionalChild")
+    assert json_or_yaml_load(parser.dump(cfg)) == {"m": {"class_path": f"{__name__}.RejectsVarPositionalChild"}}
+    assert isinstance(parser.instantiate(cfg).m, RejectsVarPositionalChild)
+
+
+class MixinNoArgs:
+    def __init__(self):
+        self.mixin_called = True
+
+
+class MixinVarPositional:
+    def __init__(self, *items: int):
+        self.items = items
+
+
+class MixinPositional:
+    def __init__(self, x: int = 1):
+        self.x = x
+
+
+class CooperativeNoArgs(RejectsVarPositional, MixinNoArgs):
+    call_super_init = True
+
+
+class CooperativeVarPositional(RejectsVarPositional, MixinVarPositional):
+    call_super_init = True
+
+
+class CooperativePositional(RejectsVarPositional, MixinPositional):
+    call_super_init = True
+
+
+@pytest.mark.parametrize(
+    ["cls", "init_args", "expected"],
+    [
+        (CooperativeNoArgs, None, {"mixin_called": True}),
+        (CooperativeVarPositional, {"items": [2, 3]}, {"items": (2, 3)}),
+        (CooperativePositional, {"x": 5}, {"x": 5}),
+    ],
+)
+def test_subclass_var_positional_guard_clause_forwarded_to_mixin(parser, cls, init_args, expected):
+    parser.add_argument("--m", type=RejectsVarPositional)
+    value = {"class_path": f"{__name__}.{cls.__name__}"}
+    if init_args:
+        value["init_args"] = init_args
+    cfg = parser.parse_args([f"--m={json.dumps(value)}"])
+    assert json_or_yaml_load(parser.dump(cfg)) == {"m": value}
+    init = parser.instantiate(cfg)
+    assert {k: getattr(init.m, k) for k in expected} == expected
+
+
 class CallableVarPositional:
     def __init__(self, x: int, *layers: int, k: int = 0):
         self.x = x

@@ -1296,6 +1296,30 @@ def function_var_positional_unused(*args, k: int = 0):
     return k  # pragma: no cover
 
 
+def function_var_positional_assert_and_forward(*args):  # pragma: no cover
+    assert len(args) < 3, f"at most 2 positionals, got {len(args)}"
+    return function_uses_var_positional(*args)
+
+
+def function_var_positional_only_in_guard_clause(*args, k: int = 0):  # pragma: no cover
+    if args:
+        print("rejecting positionals")
+        raise TypeError(f"takes no positionals: {PositionalTarget(*args)}")
+    return k
+
+
+def function_var_positional_forward_in_guard_clause(*args):  # pragma: no cover
+    if len(args) > 2:
+        raise TypeError(f"too many positionals: {PositionalTarget(*args)}")
+    return function_uses_var_positional(*args)
+
+
+def function_var_positional_truthiness_not_guard(*args):  # pragma: no cover
+    if args:
+        print("positionals given")
+    return function_uses_var_positional(*args)
+
+
 @pytest.mark.parametrize(
     ["component", "method", "expected"],
     [
@@ -1313,6 +1337,8 @@ def function_var_positional_unused(*args, k: int = 0):
             None,
             [("flag", "POSITIONAL_OR_KEYWORD"), ("files", "VAR_POSITIONAL")],
         ),
+        (function_var_positional_assert_and_forward, None, [("files", "VAR_POSITIONAL")]),
+        (function_var_positional_forward_in_guard_clause, None, [("files", "VAR_POSITIONAL")]),
     ],
 )
 def test_get_params_var_positional_resolved(component, method, expected):
@@ -1344,6 +1370,12 @@ def test_get_params_var_positional_resolved(component, method, expected):
             "used other than forwarded to calls",
         ),
         (function_var_positional_unused, [("k", "KEYWORD_ONLY")], "*args is not used"),
+        (function_var_positional_only_in_guard_clause, [("k", "KEYWORD_ONLY")], "*args is not used"),
+        (
+            function_var_positional_truthiness_not_guard,
+            [("args", "VAR_POSITIONAL")],
+            "used other than forwarded to calls",
+        ),
     ],
 )
 def test_get_params_var_positional_not_resolved(component, expected, message, logger):

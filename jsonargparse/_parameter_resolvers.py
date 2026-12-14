@@ -204,6 +204,19 @@ def ast_is_kwargs_pop_or_get(node, value_dump) -> bool:
     )
 
 
+def ast_is_guard_clause(node) -> bool:
+    """An assert, or an if without else that ends in a raise."""
+    return isinstance(node, ast.Assert) or (
+        isinstance(node, ast.If) and not node.orelse and isinstance(node.body[-1], ast.Raise)
+    )
+
+
+def ast_guard_clause_node_ids(body) -> set[int]:
+    """Ids of the nodes in guard clauses, whose values don't reach code that runs when nothing is raised."""
+    guards = [n for s in body for n in ast.walk(s) if ast_is_guard_clause(n)]
+    return {id(n) for g in guards for n in ast.walk(g)}
+
+
 def ast_is_super_call(node) -> bool:
     return (
         isinstance(node, ast.Call)
@@ -964,13 +977,17 @@ class ParametersVisitor(LoggerProperty, ast.NodeVisitor):
 
     def get_parameters_args(self, args_name, args_uses, kwargs_calls) -> ParamList | None:
         """Parameters that ``*args`` stands for, or None when it is to be kept as a parameter."""
+        # references in guard clauses, e.g. to reject values or check how many, are not uses of the values
+        guard_ids = ast_guard_clause_node_ids(self.component_node.body)
         references = sum(
-            isinstance(n, ast.Name) and n.id == args_name for s in self.component_node.body for n in ast.walk(s)
+            isinstance(n, ast.Name) and n.id == args_name and id(n) not in guard_ids
+            for s in self.component_node.body
+            for n in ast.walk(s)
         )
         if not references:
             self.log_debug(f"*{args_name} is not used, so its values would be discarded")
             return []
-        forward_calls = [(n, s) for n, s in args_uses if isinstance(n, ast.Call)]
+        forward_calls = [(n, s) for n, s in args_uses if isinstance(n, ast.Call) and id(n) not in guard_ids]
         if references > len(forward_calls):
             self.log_debug(f"*{args_name} is used other than forwarded to calls")
             return None
