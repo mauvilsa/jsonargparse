@@ -148,16 +148,16 @@ class Namespace(argparse.Namespace):
             raise NSKeyError(f'Empty nested key: "{key}".')
         key_split = [add_clash_mark(k) for k in key_split]
         leaf_key = key_split[-1]
-        parent_ns: Namespace = self
+        parent_ns: Namespace | None = self
         parent_key = ""
         if len(key_split) > 1:
             parent_key = ".".join(key_split[:-1])
             for subkey in key_split[:-1]:
-                if hasattr(parent_ns, subkey) or (isinstance(parent_ns, dict) and subkey in parent_ns):
-                    parent_ns = parent_ns[subkey]
-                    if parent_ns is not None and not isinstance(parent_ns, (Namespace, dict)):
-                        return leaf_key, None, parent_key
+                if isinstance(parent_ns, dict):
+                    parent_ns = parent_ns.get(del_clash_mark(subkey))
                 else:
+                    parent_ns = getattr(parent_ns, subkey, None)
+                if not isinstance(parent_ns, (Namespace, dict)):
                     return leaf_key, None, parent_key
         return leaf_key, parent_ns, parent_key
 
@@ -204,7 +204,7 @@ class Namespace(argparse.Namespace):
         if parent_ns is None:
             parent_ns = self._create_nested_namespace(parent_key)
         if isinstance(parent_ns, dict):
-            parent_ns[leaf_key] = item
+            parent_ns[del_clash_mark(leaf_key)] = item
         else:
             setattr(parent_ns, leaf_key, item)
 
