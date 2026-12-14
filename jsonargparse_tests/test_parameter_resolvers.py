@@ -1314,6 +1314,40 @@ def function_var_positional_forward_in_guard_clause(*args):  # pragma: no cover
     return function_uses_var_positional(*args)
 
 
+def function_var_positional_forward_in_guard_test(*args):  # pragma: no cover
+    if not function_uses_var_positional(*args):
+        raise ValueError("invalid positionals")
+
+
+def function_var_positional_forward_in_assert_test(*args):  # pragma: no cover
+    assert function_uses_var_positional(*args), "invalid positionals"
+
+
+def function_var_positional_assigned_in_guard_test(*args):  # pragma: no cover
+    if len(values := args) > 2:
+        raise ValueError("too many positionals")
+    return values
+
+
+def function_var_positional_return_before_raise(*args):  # pragma: no cover
+    if args:
+        if len(args) < 3:
+            return list(args)
+        raise ValueError("too many positionals")
+    return []
+
+
+def function_var_positional_break_before_raise(*args):  # pragma: no cover
+    values = []
+    while True:
+        if args:
+            values.extend(args)
+            if len(values) < 3:
+                break
+            raise ValueError("too many positionals")
+    return values
+
+
 def function_var_positional_truthiness_not_guard(*args):  # pragma: no cover
     if args:
         print("positionals given")
@@ -1339,6 +1373,8 @@ def function_var_positional_truthiness_not_guard(*args):  # pragma: no cover
         ),
         (function_var_positional_assert_and_forward, None, [("files", "VAR_POSITIONAL")]),
         (function_var_positional_forward_in_guard_clause, None, [("files", "VAR_POSITIONAL")]),
+        (function_var_positional_forward_in_guard_test, None, [("files", "VAR_POSITIONAL")]),
+        (function_var_positional_forward_in_assert_test, None, [("files", "VAR_POSITIONAL")]),
     ],
 )
 def test_get_params_var_positional_resolved(component, method, expected):
@@ -1371,6 +1407,21 @@ def test_get_params_var_positional_resolved(component, method, expected):
         ),
         (function_var_positional_unused, [("k", "KEYWORD_ONLY")], "*args is not used"),
         (function_var_positional_only_in_guard_clause, [("k", "KEYWORD_ONLY")], "*args is not used"),
+        (
+            function_var_positional_assigned_in_guard_test,
+            [("args", "VAR_POSITIONAL")],
+            "used other than forwarded to calls",
+        ),
+        (
+            function_var_positional_return_before_raise,
+            [("args", "VAR_POSITIONAL")],
+            "used other than forwarded to calls",
+        ),
+        (
+            function_var_positional_break_before_raise,
+            [("args", "VAR_POSITIONAL")],
+            "used other than forwarded to calls",
+        ),
         (
             function_var_positional_truthiness_not_guard,
             [("args", "VAR_POSITIONAL")],

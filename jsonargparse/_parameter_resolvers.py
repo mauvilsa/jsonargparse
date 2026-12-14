@@ -204,17 +204,41 @@ def ast_is_kwargs_pop_or_get(node, value_dump) -> bool:
     )
 
 
-def ast_is_guard_clause(node) -> bool:
-    """An assert, or an if without else that ends in a raise."""
-    return isinstance(node, ast.Assert) or (
-        isinstance(node, ast.If) and not node.orelse and isinstance(node.body[-1], ast.Raise)
-    )
+def ast_get_guard_clause_rejection(node: ast.Assert | ast.If) -> list[ast.AST] | None:
+    """What runs only when a guard clause raises, or None if node isn't a guard clause.
+
+    A guard clause is an assert, or an if without else whose body can only end in a raise.
+    """
+    if isinstance(node, ast.Assert):
+        return [node.msg] if node.msg else []
+    if (
+        not node.orelse
+        and isinstance(node.body[-1], ast.Raise)
+        and not any(isinstance(n, (ast.Return, ast.Break, ast.Continue)) for s in node.body for n in ast.walk(s))
+    ):
+        return [*node.body]
+    return None
+
+
+def ast_walk_guard_test(node):
+    """Walk the test of a guard clause, skipping what could make use of a value even if nothing is raised."""
+    is_check = isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in {"bool", "len"}
+    if isinstance(node, (ast.Call, ast.NamedExpr)) and not is_check:
+        return
+    yield node
+    for child in ast.iter_child_nodes(node):
+        yield from ast_walk_guard_test(child)
 
 
 def ast_guard_clause_node_ids(body) -> set[int]:
-    """Ids of the nodes in guard clauses, whose values don't reach code that runs when nothing is raised."""
-    guards = [n for s in body for n in ast.walk(s) if ast_is_guard_clause(n)]
-    return {id(n) for g in guards for n in ast.walk(g)}
+    """Ids of the nodes in guard clauses that only check values or that only run when raising."""
+    ids: set[int] = set()
+    for node in (n for s in body for n in ast.walk(s) if isinstance(n, (ast.Assert, ast.If))):
+        rejection = ast_get_guard_clause_rejection(node)
+        if rejection is not None:
+            ids.update(id(n) for n in ast_walk_guard_test(node.test))
+            ids.update(id(n) for r in rejection for n in ast.walk(r))
+    return ids
 
 
 def ast_is_super_call(node) -> bool:
