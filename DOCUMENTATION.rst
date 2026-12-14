@@ -2156,7 +2156,9 @@ with unexpected keyword arguments.
 A ``*args`` forwarded to calls is replaced by what the calls take positionally,
 including their own ``*args``, when all the calls agree on it. A ``*args`` that
 the code uses itself, or whose use can't be resolved, is added as a list
-argument, and one that is not used is left out.
+argument, and one that is not used is left out. Uses that only reject values
+don't count, i.e. checks like ``if args:`` or ``assert len(args) < 3``, and the
+code that runs only when these raise.
 
 .. note::
 

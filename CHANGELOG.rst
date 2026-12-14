@@ -36,8 +36,9 @@ Added
 - Support for ``*args`` in signatures, added as a list argument named like the
   parameter, or a positional with ``as_positional=True``. The AST resolver now
   also follows a ``*args`` forwarded without ``**kwargs`` or to a callable that
-  has its own ``*args`` (`#986
-  <https://github.com/mauvilsa/jsonargparse/pull/986>`__).
+  has its own ``*args``, ignoring uses in guard clauses, i.e. ones that reject
+  values (`#986 <https://github.com/mauvilsa/jsonargparse/pull/986>`__, `#1055
+  <https://github.com/mauvilsa/jsonargparse/pull/1055>`__).
 - New ``instantiate`` parameter of ``add_function_arguments`` and
   ``add_method_arguments``, and links applied on instantiate can target the
   parameters of these groups (`#986
