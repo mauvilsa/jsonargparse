@@ -237,9 +237,9 @@ extension_formats = {
     ".yaml": "yaml",
     ".yml": "yaml",
     ".toml": "toml",
-    ".jsonnet": "jsonnet",
-    ".libsonnet": "jsonnet",
 }
+# not detected, since a file name must not be enough for a config to be evaluated as code
+jsonnet_extensions = {".jsonnet", ".libsonnet"}
 yaml_modes = {"yaml", "json_or_yaml", "omegaconf", "omegaconf+"}
 
 
@@ -266,6 +266,13 @@ def get_load_value_mode() -> str:
     return base_parser_mode(get_parser_mode())
 
 
+def get_config_extension(file_path: Any) -> str:
+    file_path = str(file_path)
+    if "://" in file_path:  # ignore URL query and fragment
+        file_path = urlsplit(file_path).path
+    return os.path.splitext(file_path)[1].lower()
+
+
 def get_config_mode(file_path: Any, mode: str | None = None) -> str:
     """Returns the mode for loading a config, for ``extension_or_*`` modes detected from its file extension.
 
@@ -277,10 +284,7 @@ def get_config_mode(file_path: Any, mode: str | None = None) -> str:
     base = base_parser_mode(mode)
     if mode == base:
         return mode
-    file_path = str(file_path)
-    if "://" in file_path:  # ignore URL query and fragment
-        file_path = urlsplit(file_path).path
-    detected = extension_formats.get(os.path.splitext(file_path)[1].lower())
+    detected = extension_formats.get(get_config_extension(file_path))
     if (
         detected is None
         or detected == base
@@ -365,7 +369,20 @@ def load_value(value: str, simple_types: bool = False, **kwargs):
 
 
 def load_config_value(content: str, file_path: Any, **kwargs):
-    """Loads the content of a config file with the mode given by :func:`get_config_mode`."""
+    """Loads the content of a config file with the mode given by :func:`get_config_mode`.
+
+    Raises:
+        LoadError: If the content fails to load, or for a Jsonnet file in an ``extension_or_*`` mode other
+            than ``extension_or_jsonnet``.
+    """
+    mode = get_parser_mode()
+    if is_extension_mode(mode) and base_parser_mode(mode) != "jsonnet":
+        extension = get_config_extension(file_path)
+        if extension in jsonnet_extensions:
+            raise LoadError(
+                f"Files with extension {extension} are not loaded with parser_mode={mode!r}, since Jsonnet can read "
+                "files and use unlimited resources. If configs are trusted, use parser_mode='extension_or_jsonnet'."
+            )
     with parser_context(load_value_mode=get_config_mode(file_path)):
         return load_value(content, **kwargs)
 

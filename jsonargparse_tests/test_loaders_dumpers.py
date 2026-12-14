@@ -570,6 +570,42 @@ def test_extension_or_mode_omegaconf_plus(parser, tmp_cwd):
     assert parser.parse_args(["--a=3", "--cfg=config.yaml"]).b == 3
 
 
+@pytest.mark.parametrize("parser_mode", ["extension_or_json", "extension_or_json_or_yaml"])
+@pytest.mark.parametrize("name", ["config.jsonnet", "config.JSONNET", "config.libsonnet"])
+def test_extension_or_mode_jsonnet_not_detected(parser, tmp_cwd, parser_mode, name):
+    parser.parser_mode = parser_mode
+    parser.add_argument("--cfg", action="config")
+    parser.add_argument("--val", type=str)
+    Path("secret.txt").write_text("secret")
+    Path(name).write_text('{val: importstr "secret.txt"}')
+    with pytest.raises(ArgumentError, match="parser_mode='extension_or_jsonnet'"):
+        parser.parse_args([f"--cfg={name}"])
+    with pytest.raises(ArgumentError, match="parser_mode='extension_or_jsonnet'"):
+        parser.parse_path(name)
+
+
+def test_extension_or_mode_jsonnet_not_detected_default_config_files(tmp_cwd):
+    Path("defaults.jsonnet").write_text('{"val": 1}')
+    parser = ArgumentParser(
+        exit_on_error=False, parser_mode="extension_or_json", default_config_files=["defaults.jsonnet"]
+    )
+    parser.add_argument("--val", type=int, default=0)
+    with pytest.raises(ArgumentError, match="parser_mode='extension_or_jsonnet'"):
+        parser.parse_args([])
+
+
+def test_extension_or_mode_jsonnet_not_detected_sub_configs(parser, tmp_cwd):
+    parser.parser_mode = "extension_or_json"
+    parser.add_argument("--cfg", action="config")
+    parser.add_argument("--data", type=SubconfData)
+    parser.add_argument("--objects", type=List[SubconfBase], sub_configs=True)
+    Path("data.jsonnet").write_text('{"val": 1}')
+    Path("config.json").write_text('{"data": "data.jsonnet"}')
+    for arg in ["--data=data.jsonnet", "--cfg=config.json", '--objects=["data.jsonnet"]']:
+        with pytest.raises(ArgumentError, match="parser_mode='extension_or_jsonnet'"):
+            parser.parse_args([arg])
+
+
 def test_extension_or_mode_invalid():
     with pytest.raises(ValueError, match="accepted values for parser_mode"):
         ArgumentParser(parser_mode="extension_or_invalid")

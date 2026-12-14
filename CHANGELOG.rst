@@ -69,7 +69,9 @@ Added
   validated (`#1007 <https://github.com/mauvilsa/jsonargparse/pull/1007>`__).
 - New ``extension_or_*`` parser modes, e.g. ``extension_or_yaml``, which load
   each config file in the format given by its extension, and otherwise as the
-  given mode (`#1021 <https://github.com/mauvilsa/jsonargparse/pull/1021>`__).
+  given mode. Jsonnet files are only accepted with ``extension_or_jsonnet``
+  (`#1021 <https://github.com/mauvilsa/jsonargparse/pull/1021>`__, `#1056
+  <https://github.com/mauvilsa/jsonargparse/pull/1056>`__).
 - Config file paths accept a ``#key.path`` suffix to parse only that part of the
   file, e.g. ``pyproject.toml#tool.myapp``, in default config files, the config
   argument and ``parse_path``. Default config files without the key are skipped

@@ -159,6 +159,17 @@ def test_parser_mode_jsonnet_subconfigs(parser, tmp_cwd):
     assert cfg.group.prize == 80
 
 
+@skip_if_no_pyyaml
+def test_parser_mode_extension_or_jsonnet(parser, tmp_cwd):
+    parser.parser_mode = "extension_or_jsonnet"
+    parser.add_argument("--cfg", action="config")
+    parser.add_argument("--val", type=int)
+    Path("config.jsonnet").write_text("local num = 1; {val: num + 1}")
+    Path("config.yaml").write_text("val: 3\n")
+    assert parser.parse_args(["--cfg=config.jsonnet"]).val == 2
+    assert parser.parse_args(["--cfg=config.yaml"]).val == 3
+
+
 def test_parser_mode_jsonnet_from_config_relative_path(tmp_cwd):
     class App(FromConfigMixin):
         __from_config_parser_kwargs__ = {"parser_mode": "jsonnet"}
@@ -200,6 +211,13 @@ def test_action_jsonnet(parser):
         parser.parse_args(["--input.ext_vars", '{"param": "a"}', "--input.jsonnet", example_2_jsonnet])
     with pytest.raises(ArgumentError):
         parser.parse_args(["--input.jsonnet", example_2_jsonnet])
+
+
+def test_action_jsonnet_extension_or_mode(parser, tmp_cwd):
+    parser.parser_mode = "extension_or_json"
+    parser.add_argument("--val", action=ActionJsonnet())
+    Path("val.jsonnet").write_text("local num = 1; {a: num + 1}")
+    assert parser.parse_args(["--val=val.jsonnet"]).val["a"] == 2
 
 
 def test_action_jsonnet_save_config_metadata(parser, tmp_path):
