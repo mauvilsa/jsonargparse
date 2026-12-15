@@ -133,7 +133,8 @@ def test_logger_jsonargparse_debug():
 def test_jsonargparse_debug_invalid_value():
     with pytest.raises(ValueError) as ctx:
         debug_mode_active()
-    ctx.match("Invalid boolean value for environment variable JSONARGPARSE_DEBUG: invalid")
+    ctx.match("Invalid boolean value for environment variable JSONARGPARSE_DEBUG: 'invalid'")
+    ctx.match("expected 'true' or 'false'")
 
 
 @patch("os.linesep", "\r\n")

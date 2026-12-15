@@ -82,6 +82,7 @@ from ._common import (
 )
 from ._instantiation import bind_call, get_class_instantiator
 from ._loaders_dumpers import (
+    ConfigLoadError,
     base_parser_mode,
     get_loader_exceptions,
     get_parser_mode,
@@ -776,7 +777,7 @@ class ActionTypeHint(Action):
         if not islist:
             value = [value]
         for num, val in enumerate(value):
-            load_error = None
+            load_error = file_load_error = None
             try:
                 orig_val = val
                 enable_path = self._enable_path and not isinstance(val, NestedArg)
@@ -786,6 +787,8 @@ class ActionTypeHint(Action):
                     config_path = None
                     if isinstance(val, str) and val.strip()[:1] in {"[", "{"}:
                         load_error = ex  # included in the error, since it seems intended as a list or dict
+                    elif isinstance(ex, ConfigLoadError) and not is_list_pathlike(self._typehint):
+                        file_load_error = ex  # not for lists of paths, which can be given as a plain text file
                 list_file = (
                     config_path is not None
                     and isinstance(val, (str, NoneType))  # None for a file listing a path named null
@@ -835,6 +838,11 @@ class ActionTypeHint(Action):
                             and "${" in orig_val
                         ):
                             ex = None
+                        elif file_load_error is not None:
+                            load_msg = f"Invalid content in sub-config file {orig_val}: "
+                            if load_msg not in str(ex):
+                                msg = f"- {load_msg}{indent_text(str(file_load_error), first_line=False)}\n- "
+                                raise type(ex)(msg + indent_text(str(ex), first_line=False)) from ex
                         elif self._enable_path and config_path is None and isinstance(orig_val, str):
                             msg = f"- Expected a path but {orig_val} is either not accessible or invalid\n- "
                             raise type(ex)(msg + indent_text(str(ex), first_line=False)) from ex

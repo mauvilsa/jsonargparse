@@ -141,7 +141,7 @@ class YAMLCommentFormatter:
         """Adds help text and/or provenance as yaml comments."""
         from ._core import ArgumentParser
 
-        ruyaml = import_ruamel("add_yaml_comments")
+        ruyaml = import_ruamel("dumping YAML with comments")
         yaml = ruyaml.YAML()
         cfg = yaml.load(cfg)
 

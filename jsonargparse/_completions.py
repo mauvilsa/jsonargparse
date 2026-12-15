@@ -20,7 +20,7 @@ from ._common import (
     get_parsing_setting,
     is_subclasses_disabled,
 )
-from ._optionals import get_pydantic_path_type
+from ._optionals import get_pydantic_path_type, install_extra_hint
 from ._parameter_resolvers import get_signature_parameters
 from ._typehints import (
     ActionTypeHint,
@@ -145,7 +145,9 @@ def get_completion_script(parser, completion_type: str, **kwargs) -> str:
     if not completion_type.startswith("shtab-"):
         raise ValueError(f"Unsupported completion_type: {completion_type}.")
     if not find_spec("shtab"):
-        raise ValueError(f"shtab package is required for completion type '{completion_type}'.")
+        raise ValueError(
+            f"shtab package is required for completion type '{completion_type}', {install_extra_hint('shtab')}"
+        )
     script = get_shtab_script(parser, completion_type[len("shtab-") :], **kwargs)
     parser._invalidate_by_completion_script()
     return script

@@ -31,7 +31,7 @@ def test_dump_comments_missing_ruamel(parser):
     cfg = parser.get_defaults()
     with patch.dict("jsonargparse._loaders_dumpers.dumpers") as dumpers:
         dumpers.pop("yaml_comments", None)
-        with pytest.raises(ValueError, match="ruamel.yaml is required for dumping YAML with comments"):
+        with pytest.raises(ValueError, match=r'ruamel.yaml is required for dumping YAML.*"jsonargparse\[ruamel\]"'):
             parser.dump(cfg, with_comments=True)
 
 

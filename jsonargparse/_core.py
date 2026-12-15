@@ -30,8 +30,10 @@ from ._common import (
     config_schema_key,
     debug_mode_active,
     deferring_sub_defaults,
+    get_env_var_bool,
     get_optionals_as_positionals_actions,
     get_parsing_setting,
+    invalid_env_var_bool_message,
     is_subclasses_disabled,
     lenient_check,
     parent_parser,
@@ -78,6 +80,7 @@ from ._optionals import (
     fsspec_support,
     import_fsspec,
     import_jsonnet,
+    import_omegaconf,
     import_pyyaml,
     omegaconf_apply,
     pydantic_model_accepts_extra,
@@ -682,6 +685,9 @@ class ArgumentParser(ActionsContainer, argparse.ArgumentParser):
                     for k, v in vars(pcfg).items():
                         cfg[subcommand + "." + k] = v
                     copy_provenance(pcfg, cfg[subcommand])
+                else:  # fails later, unless overridden by a valid subcommand
+                    with value_source_context(ValueSource("environment variable", env_var)):
+                        cfg[action.dest] = env_val
         for action, env_var in given:
             if not isinstance(action, (ActionConfigFile, ActionSubCommands)):
                 env_val = env[env_var]
@@ -692,9 +698,7 @@ class ArgumentParser(ActionsContainer, argparse.ArgumentParser):
                     elif env_val_lower == "false":
                         env_val = False
                     else:
-                        raise argparse.ArgumentError(
-                            action, f"Invalid boolean value for environment variable {env_var}: {env_val}"
-                        )
+                        raise argparse.ArgumentError(action, invalid_env_var_bool_message(env_var, env_val))
                 elif _is_action_value_list(action):
                     try:
                         list_env_val = load_value(env_val)
@@ -1806,9 +1810,8 @@ class ArgumentParser(ActionsContainer, argparse.ArgumentParser):
 
     @default_env.setter
     def default_env(self, default_env: bool):
-        os_default_env = os.getenv("JSONARGPARSE_DEFAULT_ENV", "").lower()
-        if os_default_env in {"true", "false"}:
-            self._default_env = os_default_env == "true"
+        if os.getenv("JSONARGPARSE_DEFAULT_ENV"):
+            self._default_env = get_env_var_bool("JSONARGPARSE_DEFAULT_ENV")
         elif isinstance(default_env, bool):
             self._default_env = default_env
         else:
@@ -1861,6 +1864,8 @@ class ArgumentParser(ActionsContainer, argparse.ArgumentParser):
             import_jsonnet("parser_mode=jsonnet")
         elif base_mode == "yaml":
             import_pyyaml("parser_mode=yaml")
+        elif base_mode not in loaders:
+            import_omegaconf(f"parser_mode={base_mode}")
         self._parser_mode = parser_mode
         if self._subcommands_action:
             for subparser in self._subcommands_action._name_parser_map.values():

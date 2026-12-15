@@ -48,6 +48,7 @@ def test_pyyaml_support_false():
     with pytest.raises(ImportError) as ctx:
         import_pyyaml("test_pyyaml_support_false")
     ctx.match("test_pyyaml_support_false")
+    ctx.match(r'pip install "jsonargparse\[yaml\]"')
 
 
 # jsonschema support
@@ -63,6 +64,7 @@ def test_jsonschema_support_false():
     with pytest.raises(ImportError) as ctx:
         import_jsonschema("test_jsonschema_support_false")
     ctx.match("test_jsonschema_support_false")
+    ctx.match(r'pip install "jsonargparse\[jsonschema\]"')
 
 
 # jsonnet support
@@ -78,6 +80,7 @@ def test_jsonnet_support_false():
     with pytest.raises(ImportError) as ctx:
         import_jsonnet("test_jsonnet_support_false")
     ctx.match("test_jsonnet_support_false")
+    ctx.match(r'pip install "jsonargparse\[jsonnet\]"')
 
 
 # requests support
@@ -93,6 +96,7 @@ def test_url_support_false():
     with pytest.raises(ImportError) as ctx:
         import_requests("test_url_support_false")
     ctx.match("test_url_support_false")
+    ctx.match(r'pip install "jsonargparse\[urls\]"')
 
 
 # docstring-parser support
@@ -108,6 +112,7 @@ def test_docstring_parser_support_false():
     with pytest.raises(ImportError) as ctx:
         import_docstring_parser("test_docstring_parser_support_false")
     ctx.match("test_docstring_parser_support_false")
+    ctx.match(r'pip install "jsonargparse\[docstrings\]"')
 
 
 @skip_if_docstring_parser_unavailable
@@ -145,6 +150,7 @@ def test_fsspec_support_false():
     with pytest.raises(ImportError) as ctx:
         import_fsspec("test_fsspec_support_false")
     ctx.match("test_fsspec_support_false")
+    ctx.match(r'pip install "jsonargparse\[fsspec\]"')
 
 
 # ruamel.yaml support
@@ -160,13 +166,14 @@ def test_ruamel_support_false():
     with pytest.raises(ImportError) as ctx:
         import_ruamel("test_ruamel_support_false")
     ctx.match("test_ruamel_support_false")
+    ctx.match(r'pip install "jsonargparse\[ruamel\]"')
 
 
 @pytest.mark.parametrize("flag", ["comments", "provenance"])
 def test_print_config_flag_requires_ruamel(print_parser, flag):
     with patch("jsonargparse._actions.ruamel_support", False):
         assert f"{flag}," in get_parser_help(print_parser)
-        with pytest.raises(ArgumentError, match=f'"{flag}" requires the ruamel.yaml package'):
+        with pytest.raises(ArgumentError, match=f'"{flag}" requires the ruamel.yaml package.*jsonargparse.ruamel'):
             get_parse_args_stdout(print_parser, [f"--print_config={flag}"])
 
 
@@ -185,7 +192,7 @@ def test_config_read_mode_url_support_true():
 @pytest.mark.skipif(url_support, reason="request package should not be installed")
 def test_config_read_mode_url_support_false():
     assert _get_config_read_mode() == "fr"
-    with pytest.raises(ImportError):
+    with pytest.raises(ImportError, match=r"required by config_read_mode_urls_enabled.*jsonargparse\[urls\]"):
         set_parsing_settings(config_read_mode_urls_enabled=True)
     assert _get_config_read_mode() == "fr"
     set_parsing_settings(config_read_mode_urls_enabled=False)
@@ -217,7 +224,7 @@ def test_config_read_mode_urls_and_fsspec_independent():
 @pytest.mark.skipif(fsspec_support, reason="fsspec package should not be installed")
 def test_config_read_mode_fsspec_support_false():
     assert _get_config_read_mode() == "fr"
-    with pytest.raises(ImportError):
+    with pytest.raises(ImportError, match=r"required by config_read_mode_fsspec_enabled.*jsonargparse\[fsspec\]"):
         set_parsing_settings(config_read_mode_fsspec_enabled=True)
     assert _get_config_read_mode() == "fr"
     set_parsing_settings(config_read_mode_fsspec_enabled=False)

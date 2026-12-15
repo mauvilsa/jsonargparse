@@ -909,7 +909,7 @@ def test_get_completion_script_invalid_completion_type(parser):
 
 def test_get_completion_script_requires_shtab(parser):
     with patch("jsonargparse._completions.find_spec", return_value=None):
-        with pytest.raises(ValueError, match="shtab package is required"):
+        with pytest.raises(ValueError, match=r'shtab package is required .* "jsonargparse\[shtab\]"'):
             parser.get_completion_script("shtab-bash")
 
 

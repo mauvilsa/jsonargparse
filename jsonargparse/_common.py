@@ -360,11 +360,15 @@ def check_import_path(path: str, given: str | None = None) -> None:
     raise ImportDenied(message)
 
 
+def invalid_env_var_bool_message(name: str, value: str) -> str:
+    return f"Invalid boolean value for environment variable {name}: {value!r}, expected 'true' or 'false'"
+
+
 def get_env_var_bool(name: str) -> bool:
     raw_value = os.getenv(name, "")
     value = raw_value.lower()
     if value not in {"true", "false", ""}:
-        raise ValueError(f"Invalid boolean value for environment variable {name}: {raw_value}")
+        raise ValueError(invalid_env_var_bool_message(name, raw_value))
     return value == "true"
 
 

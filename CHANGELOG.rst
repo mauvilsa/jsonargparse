@@ -323,6 +323,17 @@ Fixed
   ``Namespace`` method, and replaced the dict with a ``Namespace`` when such a
   key was an existing branch, e.g. ``cfg["d.get.x"] = 1`` (`#1054
   <https://github.com/mauvilsa/jsonargparse/pull/1054>`__).
+- Sub-config files that fail to parse, for types like ``dict[str, int]``,
+  reported as ``Expected a path but ... is either not accessible or invalid``,
+  without the syntax error (`#1057
+  <https://github.com/mauvilsa/jsonargparse/pull/1057>`__).
+- ``parser_mode="omegaconf"`` without ``omegaconf`` installed only failing when
+  parsing, with just ``'omegaconf'`` as error message (`#1057
+  <https://github.com/mauvilsa/jsonargparse/pull/1057>`__).
+- An invalid subcommand name in a config failing with ``AttributeError:
+  'NoneType' object has no attribute ...``, and in an environment variable
+  reported as not provided, or ignored if the subcommand is not required
+  (`#1057 <https://github.com/mauvilsa/jsonargparse/pull/1057>`__).
 
 Changed
 ^^^^^^^
@@ -406,8 +417,9 @@ Changed
 - ``parser_mode`` now defaults to the new ``json_or_yaml`` mode instead of
   ``yaml``, so values are parsed as JSON and only if that fails as YAML, which
   without the ``yaml`` extra makes YAML configs fail. Load errors now say which
-  format failed to parse (`#1004
-  <https://github.com/mauvilsa/jsonargparse/pull/1004>`__).
+  format failed to parse, and for YAML files without the extra, how to install
+  it (`#1004 <https://github.com/mauvilsa/jsonargparse/pull/1004>`__, `#1057
+  <https://github.com/mauvilsa/jsonargparse/pull/1057>`__).
 - ``Hashable`` and ``Sized`` are now value types instead of subclass types: a
   value is accepted if it is hashable or has a length, the config schema
   describes the accepted values, a list given for ``Hashable`` becomes a tuple,
@@ -452,6 +464,13 @@ Changed
 - ``Decimal`` values are dumped as a string, e.g. ``"0.1"``, instead of a float,
   so that a dump keeps the digits a ``Decimal`` can hold (`#1053
   <https://github.com/mauvilsa/jsonargparse/pull/1053>`__).
+- Errors for environment variables with an invalid boolean value, e.g.
+  ``JSONARGPARSE_DEBUG=1``, now say that ``true`` or ``false`` is expected.
+  ``JSONARGPARSE_DEFAULT_ENV`` also fails, instead of ignoring an invalid value
+  (`#1057 <https://github.com/mauvilsa/jsonargparse/pull/1057>`__).
+- Errors for optional packages that are not installed now say which extra to
+  install, e.g. ``pip install "jsonargparse[urls]"`` (`#1057
+  <https://github.com/mauvilsa/jsonargparse/pull/1057>`__).
 
 Removed
 ^^^^^^^
