@@ -97,16 +97,26 @@ def get_jsonschema_exceptions():
     return (ValidationError,)
 
 
+class MissingPackageError(ImportError):
+    """Raised when an optional dependency is required but not installed."""
+
+
+def install_extra_hint(extra: str) -> str:
+    return f'install with e.g. pip install "jsonargparse[{extra}]"'
+
+
 @contextmanager
-def missing_package_raise(package, importer):
+def missing_package_raise(package, importer, extra):
     try:
         yield None
     except ImportError as ex:
-        raise ImportError(f"{package} package is required by {importer} :: {ex}") from ex
+        raise MissingPackageError(
+            f"{package} package is required by {importer}, {install_extra_hint(extra)} :: {ex}"
+        ) from ex
 
 
 def import_pyyaml(importer):
-    with missing_package_raise("PyYAML", importer):
+    with missing_package_raise("PyYAML", importer, "yaml"):
         import yaml
     return yaml
 
@@ -117,52 +127,58 @@ def import_toml_loads(importer):
 
         return tomllib.loads, tomllib.TOMLDecodeError
     else:
-        with missing_package_raise("tomli", importer):
+        with missing_package_raise("tomli", importer, "toml"):
             import tomli
 
         return tomli.loads, tomli.TOMLDecodeError
 
 
 def import_toml_dumps(importer):
-    with missing_package_raise("tomli-w", importer):
+    with missing_package_raise("tomli-w", importer, "toml"):
         import tomli_w
     return tomli_w.dumps
 
 
 def import_jsonschema(importer):
-    with missing_package_raise("jsonschema", importer):
+    with missing_package_raise("jsonschema", importer, "jsonschema"):
         import jsonschema
     return jsonschema, jsonschema.Draft7Validator
 
 
 def import_jsonnet(importer):
-    with missing_package_raise("jsonnet", importer):
+    with missing_package_raise("jsonnet", importer, "jsonnet"):
         import _jsonnet
     return _jsonnet
 
 
 def import_requests(importer):
-    with missing_package_raise("requests", importer):
+    with missing_package_raise("requests", importer, "urls"):
         import requests
     return requests
 
 
 def import_docstring_parser(importer):
-    with missing_package_raise("docstring-parser", importer):
+    with missing_package_raise("docstring-parser", importer, "docstrings"):
         import docstring_parser
     return docstring_parser
 
 
 def import_fsspec(importer):
-    with missing_package_raise("fsspec", importer):
+    with missing_package_raise("fsspec", importer, "fsspec"):
         import fsspec
     return fsspec
 
 
 def import_ruamel(importer):
-    with missing_package_raise("ruamel.yaml", importer):
+    with missing_package_raise("ruamel.yaml", importer, "ruamel"):
         import ruamel.yaml
     return ruamel.yaml
+
+
+def import_omegaconf(importer):
+    with missing_package_raise("omegaconf", importer, "omegaconf"):
+        import omegaconf
+    return omegaconf
 
 
 def _set_config_read_mode(
@@ -176,8 +192,8 @@ def _set_config_read_mode(
         fsspec_enabled: Whether to read config files from fsspec supported file systems. ``None`` keeps it unchanged.
     """
     imports = {
-        "u": import_requests,
-        "s": import_fsspec,
+        "u": (import_requests, "config_read_mode_urls_enabled"),
+        "s": (import_fsspec, "config_read_mode_fsspec_enabled"),
     }
 
     def update_mode(flag, enabled):
@@ -185,7 +201,8 @@ def _set_config_read_mode(
         if enabled is None:
             return
         if enabled:
-            imports[flag]("_set_config_read_mode")
+            import_package, setting = imports[flag]
+            import_package(setting)
             if flag not in _config_read_mode:
                 _config_read_mode = _config_read_mode.replace("f", "f" + flag)
         else:
@@ -208,7 +225,7 @@ def _set_docstring_parse_options(style=None, attribute_docstrings: bool | None =
         attribute_docstrings: Whether to parse attribute docstrings (slower).
     """
     global _docstring_parse_options
-    dp = import_docstring_parser("_set_docstring_parse_options")
+    dp = import_docstring_parser("the docstring parsing settings")
     if style is not None:
         if not isinstance(style, dp.DocstringStyle):
             raise ValueError(f"Expected style to be of type {dp.DocstringStyle}.")
@@ -221,7 +238,7 @@ def _set_docstring_parse_options(style=None, attribute_docstrings: bool | None =
 
 def get_docstring_parse_options():
     if _docstring_parse_options["style"] is None:
-        dp = import_docstring_parser("get_docstring_parse_options")
+        dp = import_docstring_parser("docstring parsing")
         _docstring_parse_options["style"] = dp.DocstringStyle.AUTO
     return _docstring_parse_options
 
@@ -229,7 +246,7 @@ def get_docstring_parse_options():
 def parse_docstring(component, params=False, logger=None):
     from ._common import get_partial_method
 
-    dp = import_docstring_parser("parse_docstring")
+    dp = import_docstring_parser("docstring parsing")
     options = get_docstring_parse_options()
     partial_method = get_partial_method(component)
     if partial_method:
@@ -356,8 +373,7 @@ def get_omegaconf_loader(mode):
 
     from ._loaders_dumpers import yaml_load
 
-    with missing_package_raise("omegaconf", "get_omegaconf_loader"):
-        from omegaconf import OmegaConf
+    OmegaConf = import_omegaconf(f"parser_mode={mode}").OmegaConf
 
     assert mode in {"omegaconf", "omegaconf+"}
 
@@ -387,8 +403,7 @@ def omegaconf_apply(parser, cfg):
     if "${" not in str(cfg):
         return cfg
 
-    with missing_package_raise("omegaconf", "omegaconf_apply"):
-        from omegaconf import OmegaConf
+    OmegaConf = import_omegaconf("parser_mode=omegaconf+").OmegaConf
 
     from ._common import parser_context
     from ._namespace import copy_provenance

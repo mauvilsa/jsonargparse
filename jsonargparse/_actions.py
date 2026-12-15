@@ -20,7 +20,7 @@ from ._common import (
 )
 from ._loaders_dumpers import get_loader_exceptions, load_value
 from ._namespace import Namespace, copy_provenance
-from ._optionals import ruamel_support
+from ._optionals import install_extra_hint, ruamel_support
 from ._paths import cwd_relative_path
 from ._type_checking import ArgumentParser
 from ._util import (
@@ -214,7 +214,10 @@ class _ActionPrintConfig(NonParsingAction):
             raise argument_error(f'Invalid option "{invalid_flags[0]}" for {option_string}')
         ruamel_flags = [f for f in flags if f in {"comments", "provenance"}]
         if ruamel_flags and not ruamel_support:
-            raise argument_error(f'{option_string} flag "{ruamel_flags[0]}" requires the ruamel.yaml package')
+            raise argument_error(
+                f'{option_string} flag "{ruamel_flags[0]}" requires the ruamel.yaml package, '
+                f"{install_extra_hint('ruamel')}"
+            )
         for flag in [f for f in flags if f != ""]:
             kwargs[valid_flags[flag]] = True
         while hasattr(parser, "parent_parser"):

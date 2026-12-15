@@ -269,3 +269,12 @@ def test_omegaconf_in_spawned_process(parser):
 
     cfg = queue.get()
     assert cfg.dict == {"x": 2}
+
+
+@pytest.mark.skipif(omegaconf_support, reason="omegaconf package should not be installed")
+@pytest.mark.parametrize("mode", ["omegaconf", "omegaconf+", "extension_or_omegaconf"])
+def test_omegaconf_support_false(mode):
+    with pytest.raises(ImportError) as ctx:
+        ArgumentParser(parser_mode=mode)
+    ctx.match("omegaconf package is required by parser_mode=omegaconf")
+    ctx.match(r"jsonargparse\[omegaconf\]")

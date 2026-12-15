@@ -12,10 +12,12 @@ from urllib.parse import urlsplit
 
 from ._common import Unset, get_parsing_setting, load_value_mode, parent_parser, parser_context
 from ._optionals import (
+    MissingPackageError,
     import_jsonnet,
     import_pyyaml,
     import_toml_dumps,
     import_toml_loads,
+    install_extra_hint,
     omegaconf_support,
     pyyaml_available,
     ruamel_support,
@@ -37,6 +39,10 @@ yaml_default_dumper = None
 
 class LoadError(ValueError):
     """Raised when a value fails to be parsed, saying which format was attempted."""
+
+
+class ConfigLoadError(LoadError):
+    """Raised when the content of an existing config file fails to be parsed."""
 
 
 def load_basic(value):
@@ -64,7 +70,7 @@ def get_yaml_default_loader():
     if yaml_default_loader:
         return yaml_default_loader
 
-    yaml = import_pyyaml("get_yaml_default_loader")
+    yaml = import_pyyaml("the YAML loader")
 
     class DefaultLoader(getattr(yaml, "CSafeLoader", yaml.SafeLoader)):
         pass
@@ -147,7 +153,7 @@ def check_yaml_aliases(value) -> None:
 
 
 def yaml_load(stream):
-    yaml = import_pyyaml("yaml_load")
+    yaml = import_pyyaml("the YAML loader")
     value = yaml.load(stream, Loader=get_yaml_default_loader())
     if "*" in stream:  # only with aliases
         check_yaml_aliases(value)
@@ -168,7 +174,7 @@ def json_load(value):
 
 
 def toml_load(value):
-    toml_loads, _ = import_toml_loads("toml_load")
+    toml_loads, _ = import_toml_loads("the TOML loader")
     return toml_loads(value)
 
 
@@ -191,7 +197,7 @@ def jsonnet_load(stream, path="", ext_vars=None):
     from ._jsonnet import ActionJsonnet
 
     ext_vars, ext_codes = ActionJsonnet.split_ext_vars(ext_vars)
-    _jsonnet = import_jsonnet("jsonnet_load")
+    _jsonnet = import_jsonnet("the Jsonnet loader")
     path_dir = current_local_dir.get()
     if path_dir and not os.path.isabs(path):
         # jsonnet resolves imports relative to the given file name, which path_dir already accounts for
@@ -300,13 +306,13 @@ def get_loader_exceptions(mode: str | None = None) -> tuple[type[Exception], ...
         mode = get_load_value_mode()
     if mode not in loader_exceptions:
         if mode == "yaml":
-            loader_exceptions[mode] = (import_pyyaml("get_loader_exceptions").YAMLError,)
+            loader_exceptions[mode] = (import_pyyaml("the YAML loader").YAMLError,)
         elif mode in {"json", "json_or_yaml"}:
             loader_exceptions[mode] = (__import__("json").JSONDecodeError,)
             if mode == "json_or_yaml" and pyyaml_available:
-                loader_exceptions[mode] += (import_pyyaml("get_loader_exceptions").YAMLError,)
+                loader_exceptions[mode] += (import_pyyaml("the YAML loader").YAMLError,)
         elif mode == "toml":
-            loader_exceptions[mode] = (import_toml_loads("get_loader_exceptions")[1],)
+            loader_exceptions[mode] = (import_toml_loads("the TOML loader")[1],)
         elif mode == "jsonnet":
             loader_exceptions[mode] = (ValueError,)
     return (LoadError,) + loader_exceptions[mode]
@@ -372,19 +378,27 @@ def load_config_value(content: str, file_path: Any, **kwargs):
     """Loads the content of a config file with the mode given by :func:`get_config_mode`.
 
     Raises:
-        LoadError: If the content fails to load, or for a Jsonnet file in an ``extension_or_*`` mode other
+        ConfigLoadError: If the content fails to load, or for a Jsonnet file in an ``extension_or_*`` mode other
             than ``extension_or_jsonnet``.
     """
-    mode = get_parser_mode()
-    if is_extension_mode(mode) and base_parser_mode(mode) != "jsonnet":
-        extension = get_config_extension(file_path)
+    parser_mode = get_parser_mode()
+    extension = get_config_extension(file_path)
+    if is_extension_mode(parser_mode) and base_parser_mode(parser_mode) != "jsonnet":
         if extension in jsonnet_extensions:
-            raise LoadError(
-                f"Files with extension {extension} are not loaded with parser_mode={mode!r}, since Jsonnet can read "
-                "files and use unlimited resources. If configs are trusted, use parser_mode='extension_or_jsonnet'."
+            raise ConfigLoadError(
+                f"Files with extension {extension} are not loaded with parser_mode={parser_mode!r}, since Jsonnet "
+                "can read files and use unlimited resources. If configs are trusted, "
+                "use parser_mode='extension_or_jsonnet'."
             )
-    with parser_context(load_value_mode=get_config_mode(file_path)):
-        return load_value(content, **kwargs)
+    mode = get_config_mode(file_path)
+    with parser_context(load_value_mode=mode):
+        try:
+            return load_value(content, **kwargs)
+        except (LoadError, MissingPackageError) as ex:
+            message = str(ex)
+            if mode == "json_or_yaml" and not pyyaml_available and extension_formats.get(extension) == "yaml":
+                message += f"\nTo parse it as YAML, PyYAML is required, {install_extra_hint('yaml')}"
+            raise ConfigLoadError(message) from ex
 
 
 def load_basic_type_value(value: str):
@@ -425,7 +439,7 @@ def get_yaml_default_dumper():
     if yaml_default_dumper:
         return yaml_default_dumper
 
-    yaml = import_pyyaml("get_yaml_default_dumper")
+    yaml = import_pyyaml("the YAML dumper")
 
     class DefaultDumper(yaml.SafeDumper):
         pass
@@ -449,7 +463,7 @@ def get_yaml_default_dumper():
 
 
 def yaml_dump(data):
-    yaml = import_pyyaml("yaml_dump")
+    yaml = import_pyyaml("the YAML dumper")
     return yaml.dump(data, Dumper=get_yaml_default_dumper(), **dump_yaml_kwargs)
 
 
@@ -473,7 +487,7 @@ def json_indented_dump(data):
 
 
 def toml_dump(data):
-    toml_dumps = import_toml_dumps("toml_dump")
+    toml_dumps = import_toml_dumps("the TOML dumper")
     return toml_dumps(data)
 
 
@@ -519,7 +533,9 @@ def dump_using_format(
     if with_comments or provenance is not None:
         if f"{dump_format}_comments" not in dumpers:
             if dump_format == "yaml":
-                raise ValueError("ruamel.yaml is required for dumping YAML with comments.")
+                raise ValueError(
+                    f"ruamel.yaml is required for dumping YAML with comments, {install_extra_hint('ruamel')}"
+                )
             raise ValueError(f"Dumping with comments is not supported for format '{dump_format}'.")
         dump_format = f"{dump_format}_comments"
     data = replace_unset(data)

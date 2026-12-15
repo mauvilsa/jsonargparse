@@ -9,7 +9,7 @@ from typing import NoReturn
 
 from ._actions import filter_non_parsing_actions
 from ._common import parsing_defaults, single_subcommand
-from ._namespace import Namespace, NSKeyError, split_key, split_key_root
+from ._namespace import Namespace, NSKeyError, get_provenance, split_key, split_key_root
 from ._type_checking import ActionsContainer, ArgumentParser
 from ._util import merge_config
 
@@ -188,6 +188,13 @@ def parse_kwargs_context(kwargs):
         parse_kwargs.reset(token)
 
 
+def expected_subcommand_message(action: ArgparseAction, dest: str) -> str:
+    """Start of an error message for a missing or invalid subcommand, which says the available ones."""
+    available = list(action._name_parser_map)  # type: ignore[attr-defined]
+    candidates = ",".join(available[:5]) + (", ..." if len(available) > 5 else "")
+    return f'expected "{dest}" to be one of {{{candidates}}}'
+
+
 def get_subcommands(
     parser: ArgumentParser,
     cfg: Namespace,
@@ -222,8 +229,13 @@ def get_subcommands(
         subcommand = cfg[dest]
         if parsing_defaults.get():
             raise NSKeyError(f"A specific subcommand can't be provided in defaults, got '{subcommand}'")
-        if subcommand in action._name_parser_map:
-            cfg[dest] = subcommand = action._name_parser_map[subcommand].subcommand
+        if subcommand not in action._name_parser_map:
+            ex = NSKeyError(f"{expected_subcommand_message(action, dest)}, but got {subcommand!r}.")
+            source = get_provenance(cfg).get(dest)
+            if source is not None:
+                ex.value_source = source  # type: ignore[attr-defined]
+            raise ex
+        cfg[dest] = subcommand = action._name_parser_map[subcommand].subcommand
     elif len(subcommand_keys) > 0 and (fail_no_subcommand or require_single):
         cfg[dest] = subcommand = subcommand_keys[0]
         if len(subcommand_keys) > 1:
@@ -243,16 +255,8 @@ def get_subcommands(
     if fail_no_subcommand:
         if subcommand is None and not (fail_no_subcommand and action.required):
             return None, None
-        if action.required and subcommand not in action._name_parser_map:
-            # If subcommand is required and no subcommand is provided,
-            # present the user with a friendly error message to remind them of
-            # the available subcommands and to select one.
-            available_subcommands = list(action._name_parser_map)
-            if len(available_subcommands) <= 5:
-                candidate_subcommands_str = "{" + ",".join(available_subcommands) + "}"
-            else:
-                candidate_subcommands_str = "{" + ",".join(available_subcommands[:5]) + ", ...}"
-            raise NSKeyError(f'expected "{dest}" to be one of {candidate_subcommands_str}, but it was not provided.')
+        if action.required and subcommand is None:
+            raise NSKeyError(f"{expected_subcommand_message(action, dest)}, but it was not provided.")
 
     return subcommand_keys, [action._name_parser_map.get(s) for s in subcommand_keys]  # type: ignore[misc]
 

@@ -239,6 +239,32 @@ def test_subcommands_parse_args_environment(subcommands_parser):
     assert cfg["b"] == {"bool": True, "nums": {"val1": 1, "val2": 5.6}}
 
 
+invalid_subcommand_error = r'expected "subcommand" to be one of \{a,b,B\}, but got \'x\''
+
+
+@pytest.mark.parametrize("required", [True, False])
+def test_subcommands_invalid_in_config(subcommands_parser, required):
+    subcommands_parser._subcommands_action.required = required
+    subcommands_parser.add_argument("--cfg", action="config")
+    with pytest.raises(ArgumentError, match=invalid_subcommand_error):
+        subcommands_parser.parse_args(['--cfg={"subcommand": "x"}'])
+    with pytest.raises(ArgumentError, match=invalid_subcommand_error):
+        subcommands_parser.parse_object({"subcommand": "x"})
+
+
+@patch.dict(os.environ, {"APP_SUBCOMMAND": "x"})
+@pytest.mark.parametrize("required", [True, False])
+def test_subcommands_invalid_in_env(subcommands_parser, required):
+    subcommands_parser._subcommands_action.required = required
+    with pytest.raises(ArgumentError, match=invalid_subcommand_error) as ctx:
+        subcommands_parser.parse_env()
+    ctx.match("Source: environment variable APP_SUBCOMMAND")
+    subcommands_parser.default_env = True
+    with pytest.raises(ArgumentError, match=invalid_subcommand_error):
+        subcommands_parser.parse_args([])
+    assert subcommands_parser.parse_args(["b"]).subcommand == "b"
+
+
 @patch.dict(os.environ, {"APP_SUBCOMMAND": "a", **env})
 def test_subcommands_parse_env(subcommands_parser):
     cfg = subcommands_parser.parse_env().as_dict()

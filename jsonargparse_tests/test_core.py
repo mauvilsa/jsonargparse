@@ -343,10 +343,12 @@ def test_parse_env_store_true_false(parser, env, key, expected):
     assert parser.parse_args([]) == Namespace(flag_true=False, flag_false=True)
     assert parser.get_defaults() == Namespace(flag_true=False, flag_false=True)
     assert getattr(parser.parse_env(env), key) is expected
-    with pytest.raises(ArgumentError, match="Invalid boolean value for environment variable APP_FLAG_TRUE: not_bool"):
+    with pytest.raises(ArgumentError) as ctx:
         parser.parse_env({"APP_FLAG_TRUE": "not_bool"})
-    with pytest.raises(ArgumentError, match="Invalid boolean value for environment variable APP_FLAG_FALSE: not_bool"):
+    ctx.match("Invalid boolean value for environment variable APP_FLAG_TRUE: 'not_bool', expected 'true' or 'false'")
+    with pytest.raises(ArgumentError) as ctx:
         parser.parse_env({"APP_FLAG_FALSE": "not_bool"})
+    ctx.match("Invalid boolean value for environment variable APP_FLAG_FALSE: 'not_bool', expected 'true' or 'false'")
 
 
 def test_default_env_property():
@@ -376,6 +378,18 @@ def test_default_env_override(env_value, constructor_default, assigned_default, 
         assert parser.default_env is expected_default
         parser.default_env = assigned_default
         assert parser.default_env is expected_default
+
+
+@patch.dict(os.environ, {"JSONARGPARSE_DEFAULT_ENV": "1"})
+def test_default_env_override_invalid():
+    with pytest.raises(ValueError) as ctx:
+        ArgumentParser()
+    ctx.match("Invalid boolean value for environment variable JSONARGPARSE_DEFAULT_ENV: '1'")
+
+
+@patch.dict(os.environ, {"JSONARGPARSE_DEFAULT_ENV": ""})
+def test_default_env_override_empty():
+    assert ArgumentParser(default_env=True).default_env is True
 
 
 def test_env_prefix_true():

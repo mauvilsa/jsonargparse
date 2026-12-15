@@ -5,7 +5,7 @@ import subprocess
 import sys
 from dataclasses import dataclass
 from pathlib import Path
-from typing import List, Union
+from typing import Dict, List, Optional, Union
 from unittest.mock import patch
 
 import pytest
@@ -197,6 +197,42 @@ def test_json_or_yaml_without_pyyaml_error(parser):
     with pytest.raises(ArgumentError) as ctx:
         parser.parse_args(["--cfg=a: 1"])
     ctx.match("Failed to parse as JSON: Expecting value")
+    assert "jsonargparse[yaml]" not in str(ctx.value)
+
+
+@dataclass
+class SubConfigData:
+    a: int = 1
+
+
+class SubConfigClass:
+    def __init__(self, a: int = 1):
+        pass
+
+
+@pytest.mark.skipif(pyyaml_available, reason="PyYAML package should not be installed")
+@pytest.mark.parametrize("name", ["cfg.yaml", "cfg.YML"])
+def test_json_or_yaml_without_pyyaml_yaml_file_error(parser, tmp_cwd, name):
+    parser.parser_mode = "json_or_yaml"
+    parser.add_argument("--cfg", action="config")
+    parser.add_argument("--data", type=SubConfigData)
+    Path(name).write_text("a: 1\n")
+    for option in ["--cfg", "--data"]:
+        with pytest.raises(ArgumentError) as ctx:
+            parser.parse_args([f"{option}={name}"])
+        ctx.match("Failed to parse as JSON: Expecting value")
+        ctx.match(r'To parse it as YAML, PyYAML is required, install with e.g. pip install "jsonargparse\[yaml\]"')
+
+
+@pytest.mark.skipif(pyyaml_available, reason="PyYAML package should not be installed")
+def test_json_or_yaml_without_pyyaml_other_file_error(parser, tmp_cwd):
+    parser.parser_mode = "json_or_yaml"
+    parser.add_argument("--cfg", action="config")
+    Path("cfg.json").write_text("a: 1\n")
+    with pytest.raises(ArgumentError) as ctx:
+        parser.parse_args(["--cfg=cfg.json"])
+    ctx.match("Failed to parse as JSON: Expecting value")
+    assert "jsonargparse[yaml]" not in str(ctx.value)
 
 
 def test_json_or_yaml_dump(parser):
@@ -259,6 +295,32 @@ def test_yaml_mode_error(parser):
     ctx.match("Failed to parse as YAML: while parsing a flow sequence")
 
 
+@pytest.mark.parametrize("value_type", [Dict[str, int], Optional[SubConfigData], SubConfigClass])
+def test_sub_config_file_load_error(parser, tmp_cwd, value_type):
+    parser.add_argument("--sub", type=value_type, sub_configs=True)
+    Path("sub.json").write_text('{"a": [1}')
+    with pytest.raises(ArgumentError) as ctx:
+        parser.parse_args(["--sub=sub.json"])
+    message = str(ctx.value)
+    assert message.count("Failed to parse as JSON: Expecting ',' delimiter") == 1
+    assert "Invalid content in sub-config file sub.json" in message
+    assert "not accessible" not in message
+
+
+def test_sub_config_list_file_load_error(parser, tmp_cwd):
+    parser.add_argument("--sub", type=List[SubConfigClass], sub_configs=True)
+    Path("sub.json").write_text('{"a": [1}')
+    with pytest.raises(ArgumentError) as ctx:
+        parser.parse_args(["--sub=sub.json"])
+    ctx.match("Invalid content in sub-config file sub.json: Failed to parse as JSON")
+
+
+def test_sub_config_str_accepts_unparsable_file_path(parser, tmp_cwd):
+    parser.add_argument("--sub", type=Union[Dict[str, int], str], sub_configs=True)
+    Path("sub.json").write_text('{"a": [1}')
+    assert parser.parse_args(["--sub=sub.json"]).sub == "sub.json"
+
+
 def test_custom_mode_error(parser):
     parser.add_argument("--cfg", action="config")
     with patch.dict("jsonargparse._loaders_dumpers.loaders"):
@@ -282,7 +344,7 @@ def test_without_pyyaml_dump_yaml_error(parser):
     cfg = parser.get_defaults()
     with pytest.raises(ImportError) as ctx:
         parser.dump(cfg, format="yaml")
-    ctx.match("PyYAML package is required by yaml_dump")
+    ctx.match("PyYAML package is required by the YAML dumper")
 
 
 def test_get_loader():
@@ -604,6 +666,21 @@ def test_extension_or_mode_jsonnet_not_detected_sub_configs(parser, tmp_cwd):
     for arg in ["--data=data.jsonnet", "--cfg=config.json", '--objects=["data.jsonnet"]']:
         with pytest.raises(ArgumentError, match="parser_mode='extension_or_jsonnet'"):
             parser.parse_args([arg])
+    parser.add_argument("--dict", type=Dict[str, int], sub_configs=True)
+    with pytest.raises(ArgumentError, match="parser_mode='extension_or_jsonnet'"):
+        parser.parse_args(["--dict=data.jsonnet"])
+
+
+@pytest.mark.skipif(pyyaml_available, reason="PyYAML package should not be installed")
+def test_extension_or_mode_without_pyyaml_error(parser, tmp_cwd):
+    parser.parser_mode = "extension_or_json"
+    parser.add_argument("--cfg", action="config")
+    Path("cfg.yaml").write_text("a: 1\n")
+    with pytest.raises(ArgumentError) as ctx:
+        parser.parse_args(["--cfg=cfg.yaml"])
+    ctx.match("PyYAML package is required by the YAML loader")
+    ctx.match(r"jsonargparse\[yaml\]")
+    ctx.match("Source: config file cfg.yaml")
 
 
 def test_extension_or_mode_invalid():
