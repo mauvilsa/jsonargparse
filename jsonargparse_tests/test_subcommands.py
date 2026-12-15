@@ -660,6 +660,22 @@ def test_subsubcommand_default_env_true(parser, subparser, subsubparser):
     assert cfg == Namespace(subcommand="s1", s1=Namespace(subcommand="s2", s2=Namespace(v=1)))
 
 
+@patch.dict(os.environ, {"APP_SUBCOMMAND": "s1", "APP_S1__SUBCOMMAND": "x"})
+def test_subsubcommand_invalid_in_env(parser, subparser, subsubparser):
+    parser.default_env = True
+    parser.env_prefix = "APP"
+    subcommands1 = parser.add_subcommands()
+    subcommands1.add_subcommand("s1", subparser)
+    subcommands2 = subparser.add_subcommands()
+    subcommands2.add_subcommand("s2", subsubparser)
+    with pytest.raises(ArgumentError) as ctx:
+        parser.parse_args([])
+    ctx.match(r'expected "s1\.subcommand" to be one of \{s2\}, but got \'x\'')
+    ctx.match("Source: environment variable APP_S1__SUBCOMMAND")
+    cfg = parser.parse_args(["s1", "s2"])
+    assert cfg == Namespace(subcommand="s1", s1=Namespace(subcommand="s2", s2=Namespace()))
+
+
 @pytest.mark.parametrize("default_env", [True, False])
 def test_subsubcommand_default_config_files(parser, subparser, subsubparser, default_env, tmp_cwd):
     config = {"val0": 123, "cmd1": {"val1": 456, "cmd2": {"val2": 789}}}

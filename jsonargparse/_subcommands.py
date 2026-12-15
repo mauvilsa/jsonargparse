@@ -230,6 +230,8 @@ def get_subcommands(
         if parsing_defaults.get():
             raise NSKeyError(f"A specific subcommand can't be provided in defaults, got '{subcommand}'")
         if subcommand not in action._name_parser_map:
+            if not fail_no_subcommand:  # e.g. an environment variable, which a command line argument can override
+                return None, None
             ex = NSKeyError(f"{expected_subcommand_message(action, dest)}, but got {subcommand!r}.")
             source = get_provenance(cfg).get(dest)
             if source is not None:
