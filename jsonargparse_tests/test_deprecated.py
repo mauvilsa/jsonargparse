@@ -62,7 +62,7 @@ from jsonargparse._optionals import (
     url_support,
 )
 from jsonargparse._util import argument_error, import_object
-from jsonargparse.typing import Path
+from jsonargparse.typing import Path, Path_fr
 from jsonargparse_tests.conftest import (
     capture_logs,
     get_parser_help,
@@ -1863,3 +1863,99 @@ def test_unset_in_config_deprecation(parser, value):
         code='cfg = parser.parse_string(f"p: {value}")',
     )
     assert not any("import path denylist" in str(x.message) for x in w)
+
+
+class ClassListPath:
+    def __init__(self, files: list[Path_fr]):
+        self.files = files  # pragma: no cover
+
+
+@pytest.fixture
+def list_files(tmp_cwd):
+    for name in ["file1", "file2"]:
+        pathlib.Path(name).touch()
+    pathlib.Path("files.lst").write_text("file1\nfile2\n")
+    pathlib.Path("files.yaml").write_text("- file1\n- file2\n")
+
+
+@pytest.mark.parametrize("value", ["files.lst", "files.yaml", "-"])
+@pytest.mark.usefixtures("list_files")
+def test_list_from_file_without_suffix_deprecation(parser, mock_stdin, value):
+    parser.add_argument("--files", type=list[Path_fr], sub_configs=True)
+    with mock_stdin("file1\nfile2\n"), catch_warnings(record=True) as w:
+        cfg = parser.parse_args([f"--files={value}"])
+    assert_deprecation_warn(
+        w,
+        message="add the :from suffix",
+        code='cfg = parser.parse_args([f"--files={value}"])',
+    )
+    assert ["file1", "file2"] == [str(x) for x in cfg.files]
+    assert all(isinstance(x, Path_fr) for x in cfg.files)
+
+
+@pytest.mark.parametrize("args", [["--files:from=files.lst"], ["--files=[file1, file2]"], ["--files+=files.lst"]])
+@pytest.mark.usefixtures("list_files")
+def test_list_from_file_no_deprecation(parser, args):
+    parser.add_argument("--files", type=list[Path_fr], sub_configs=True)
+    with catch_warnings(record=True) as w:
+        parser.parse_args(args)
+    assert [] == w
+
+
+@pytest.mark.usefixtures("list_files")
+def test_list_str_from_file_deprecation(parser):
+    parser.add_argument("--strs", type=list[str], sub_configs=True)
+    with catch_warnings(record=True) as w:
+        cfg = parser.parse_args(["--strs=files.lst"])
+    assert_deprecation_warn(
+        w, message="give the items of the list directly", code='cfg = parser.parse_args(["--strs=files.lst"])'
+    )
+    assert ["file1", "file2"] == cfg.strs
+
+
+@pytest.mark.usefixtures("list_files")
+def test_list_from_file_class_parameter_deprecation(parser):
+    parser.add_class_arguments(ClassListPath, "cls", sub_configs=True)
+    with catch_warnings(record=True) as w:
+        cfg = parser.parse_args(["--cls.files=files.lst"])
+    assert_deprecation_warn(w, message="items of a list is deprecated", code='parse_args(["--cls.files=files.lst"])')
+    assert ["file1", "file2"] == [str(x) for x in cfg.cls.files]
+
+
+@pytest.mark.usefixtures("list_files")
+def test_list_from_stdin_path_not_exist_deprecation(parser, mock_stdin):
+    parser.add_argument("--files", type=list[Path_fr], sub_configs=True)
+    with mock_stdin("file1\nfile3\n"), catch_warnings(record=True) as w:
+        with pytest.raises(ArgumentError, match="File does not exist"):
+            parser.parse_args(["--files=-"])
+    assert_deprecation_warn(w, message="items of a list is deprecated", code='parser.parse_args(["--files=-"])')
+
+
+@pytest.mark.usefixtures("list_files")
+def test_list_from_file_nargs_deprecation(parser):
+    pathlib.Path("empty.lst").touch()
+    pathlib.Path("missing.lst").write_text("file1\nfile3\n")
+    parser.add_argument("--lists", nargs="+", type=list[Path_fr], sub_configs=True)
+    with catch_warnings(record=True) as w:
+        cfg = parser.parse_args(["--lists", "files.lst", "empty.lst"])
+        with pytest.raises(ArgumentError):
+            parser.parse_args(["--lists", "missing.lst"])
+        with pytest.raises(ArgumentError, match="Expected a path but no-file either not accessible or invalid"):
+            parser.parse_args(["--lists", "no-file"])
+    assert "items of a list is deprecated" in str(w[-1].message)
+    assert [["file1", "file2"], []] == [[str(x) for x in item] for item in cfg.lists]
+
+
+@pytest.mark.parametrize("validate_defaults", [False, True])
+@pytest.mark.usefixtures("list_files")
+@patch_parsing_settings
+def test_list_from_default_stdin_deprecation(parser, mock_stdin, validate_defaults):
+    set_parsing_settings(validate_defaults=validate_defaults)
+    with catch_warnings(record=True) as w:
+        parser.add_argument("--files", type=list[Path_fr], sub_configs=True, default="-")
+        assert "-" == parser.get_defaults().files
+    assert [] == w
+    with mock_stdin("file1\nfile2\n"), catch_warnings(record=True) as w:
+        cfg = parser.parse_args([])
+    assert_deprecation_warn(w, message="items of a list is deprecated", code="cfg = parser.parse_args([])")
+    assert ["file1", "file2"] == [str(x) for x in cfg.files]
