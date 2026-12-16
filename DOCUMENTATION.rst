@@ -1043,8 +1043,9 @@ append instead of replace, add ``+`` as suffix to the argument name:
     >>> parser.parse_args(["--list=[4]", "--list+=5"])
     Namespace(list=[4, 5])
 
-Config files support this too. The following two files first assign a list and
-then append to it:
+Config files support this too. In a single config, ``list+`` appends to the
+``list`` of that config, whatever their order. The following two files first
+assign a list and then append to it:
 
 .. code-block:: yaml
 

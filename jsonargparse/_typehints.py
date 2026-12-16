@@ -443,8 +443,9 @@ class ActionTypeHint(Action):
             super().__init__(**kwargs)
             self._supports_append = self.supports_append(self._typehint)
             self.config_keys: tuple[str, ...] = ()
-            if not self.option_strings and get_path_list_type(self._typehint):
-                self.config_keys = (f"{self.dest}{from_file_suffix}",)  # a positional has no option strings for this
+            if f"--{self.dest}" not in self.option_strings and get_path_list_type(self._typehint):
+                # e.g. positional, short option or custom dest, for which config keys are not the options
+                self.config_keys = (f"{self.dest}{from_file_suffix}",)
 
     @staticmethod
     def prepare_add_argument(args, kwargs, enable_path, container, logger, sub_add_kwargs=None):

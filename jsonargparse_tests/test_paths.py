@@ -1336,13 +1336,13 @@ def test_list_path_from_stdin(parser, path_lists, mock_stdin, monkeypatch):
 def test_list_path_from_file_independent_of_mode(parser, tmp_cwd, mode):
     if mode == "yaml":
         pytest.importorskip("yaml")
-    for name in ["- a", "b: c", "# d"]:
+    for name in ["- a", "{b}", "# d"]:
         pathlib.Path(name).touch()
-    pathlib.Path("files.lst").write_text("- a\nb: c\n# d\n")
+    pathlib.Path("files.lst").write_text("- a\n{b}\n# d\n")
     parser.parser_mode = mode
     parser.add_argument("--files", type=List[Path_fr])
     cfg = parser.parse_args(["--files:from=files.lst"])
-    assert_paths(cfg.files, tmp_cwd, ["- a", "b: c", "# d"])
+    assert_paths(cfg.files, tmp_cwd, ["- a", "{b}", "# d"])
 
 
 @pytest.mark.parametrize("key", ["files:from", "files+:from"])
@@ -1357,6 +1357,23 @@ def test_list_path_from_file_in_config(parser, path_lists, key):
     assert list(json_or_yaml_load(parser.dump(cfg, skip_unset=True))) == ["files"]
 
 
+@pytest.mark.parametrize(
+    "value",
+    [
+        {"files+:from": "single.lst", "files:from": "files.lst"},
+        {"files:from": "files.lst", "files+": ["file3"]},
+        {"files": ["file1"], "files+:from": "files.lst", "files+": ["file3"]},
+    ],
+)
+def test_list_path_from_file_append_in_same_config(parser, path_lists, value):
+    (path_lists / "config.json").write_text(json.dumps(value))
+    parser.add_argument("--cfg", action="config")
+    parser.add_argument("--files", type=List[Path_fr])
+    cfg = parser.parse_args(["--cfg=subdir/config.json"])
+    expected = ["file1"] * ("files" in value) + ["file1", "file2", "file3"]
+    assert_paths(cfg.files, path_lists, expected)
+
+
 def test_list_path_from_file_pathlib(parser, path_lists):
     parser.add_argument("--files", type=List[pathlib.Path])
     cfg = parser.parse_args(["--files:from=subdir/files.lst"])
@@ -1369,15 +1386,15 @@ def test_list_path_from_file_errors(parser, path_lists, subtests):
     parser.add_argument("--cfg", action="config")
     parser.add_argument("--files", type=List[Path_fr])
 
-    for name, args in {
-        "listed path from command line": ["--files:from=subdir/missing.lst"],
-        "listed path from config": ["--cfg=subdir/config.json"],
-    }.items():
+    for name, args, source in [
+        ("listed path from command line", ["--files:from=subdir/missing.lst"], "subdir/missing.lst"),
+        ("listed path from config", ["--cfg=subdir/config.json"], os.path.join("subdir", "missing.lst")),
+    ]:
         with subtests.test(name):
             with pytest.raises(ArgumentError) as ctx:
                 parser.parse_args(args)
             ctx.match("File does not exist")
-            assert "Source: list of paths file subdir/missing.lst:2\n    2 | file4" in str(ctx.value)
+            assert f"Source: list of paths file {source}:2\n    2 | file4" in str(ctx.value)
 
     with subtests.test("list file not exist"):
         with pytest.raises(ArgumentError, match="Unable to read the list of paths from 'none.lst': File does not"):
@@ -1468,6 +1485,18 @@ def test_list_path_from_file_positional(parser, path_lists):
     assert_paths(cfg.files, path_lists, ["file1", "file2"])
     with pytest.raises(ArgumentError, match="To read a list of paths from a file, use files:from"):
         parser.parse_args(["subdir/files.lst"])
+
+
+@pytest.mark.parametrize("args", [("--files",), ("-f",)], ids=["dest-differs", "short-only"])
+def test_list_path_from_file_config_key_from_dest(parser, path_lists, args):
+    (path_lists / "config.json").write_text('{"inputs:from": "files.lst"}')
+    parser.add_argument("--cfg", action="config")
+    parser.add_argument(*args, dest="inputs", type=List[Path_fr])
+    cfg = parser.parse_args(["--cfg=subdir/config.json"])
+    assert_paths(cfg.inputs, path_lists, ["file1", "file2"])
+    suggestion = "files:from" if args[0] == "--files" else "inputs:from"
+    with pytest.raises(ArgumentError, match=f"To read a list of paths from a file, use {suggestion}"):
+        parser.parse_args([args[0], "subdir/files.lst"])
 
 
 def test_list_path_from_file_selects_path_list_in_union(parser, path_lists):

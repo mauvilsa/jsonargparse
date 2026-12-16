@@ -147,6 +147,11 @@ class _AfterSeparator(str):
     """A command line argument given after ``--``, so a positional even if it looks like an option."""
 
 
+def _appends_last(keys: list[str]) -> list[str]:
+    """Sorts config keys so that appends, e.g. ``key+``, come after setting ``key`` in the same config."""
+    return sorted(keys, key=lambda k: k.removesuffix(from_file_suffix).endswith("+"))
+
+
 def _get_error_source(ex: BaseException | None) -> ValueSource | None:
     """Returns where the value that caused an error came from, the innermost one when nested."""
     source = None
@@ -1580,9 +1585,9 @@ class ArgumentParser(ActionsContainer, argparse.ArgumentParser):
             cfg_branch = cfg
             cfg = Namespace()
             cfg[parent_key] = cfg_branch
-            keys = [parent_key + "." + k for k in cfg_branch.keys(branches=True, nested=False)]
+            keys = _appends_last([parent_key + "." + k for k in cfg_branch.keys(branches=True, nested=False)])
         else:
-            keys = list(cfg.keys(branches=True, nested=False))
+            keys = _appends_last(list(cfg.keys(branches=True, nested=False)))
         raw_keys = set(keys) if is_raw else set()
 
         if prev_cfg:
@@ -1633,15 +1638,15 @@ class ArgumentParser(ActionsContainer, argparse.ArgumentParser):
 
                 action_dest = action.dest if subcommand is None else subcommand + "." + action.dest
                 append = False
-                if action_dest != key and key.endswith(from_file_suffix):
-                    append = key[: -len(from_file_suffix)].endswith("+")
-                    cfg[action_dest] = as_path_list_file(action, cfg.pop(key))
-                elif action_dest not in cfg and key.endswith("+"):
-                    append = True
-                    cfg[action_dest] = cfg.pop(key)
-                elif action_dest != key and key in cfg:
+                if action_dest != key and key in cfg:
                     # the key is an alias of the action's dest, i.e. another accepted name for it
-                    cfg[action_dest] = cfg.pop(key)
+                    value = cfg.pop(key)
+                    append = key.removesuffix(from_file_suffix).endswith("+")
+                    if key.endswith(from_file_suffix):
+                        value = as_path_list_file(action, value)
+                    if append and action_dest in cfg:
+                        prev_cfg[action_dest] = cfg[action_dest]  # append to what this config already set
+                    cfg[action_dest] = value
                 value = cfg[action_dest]
                 if skip_fn and skip_fn(value):
                     # subclass values deferred by parse_object are parsed later, once, by add_sub_defaults in

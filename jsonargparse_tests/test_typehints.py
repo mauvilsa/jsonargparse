@@ -1130,10 +1130,26 @@ def test_list_append_config(parser):
     assert parser.parse_args(["--cfg", '{"val": [3, 4]}']).val == [3, 4]
     assert parser.parse_args(["--cfg", '{"val+": 3}']).val == [1, 2, 3]
     assert parser.parse_args(["--cfg", '{"val+": [3, 4]}']).val == [1, 2, 3, 4]
+    assert parser.parse_args(["--cfg", '{"val": [3], "val+": [4]}']).val == [3, 4]
+    assert parser.parse_args(["--cfg", '{"val+": [4], "val": [3]}']).val == [3, 4]
     with pytest.raises(ArgumentError, match=r"Expected type: int\. Got value: a\n  Source: config string"):
         parser.parse_args(["--cfg", '{"val+": "a"}'])
     with pytest.raises(ArgumentError, match=r"Expected type: List\[int\]\. Got value: 2"):
         parser.parse_args(["--val=2", "--cfg", '{"val+": 3}'])
+
+
+class ListInitArg:
+    def __init__(self, val: list[int] = [1]):
+        pass
+
+
+@pytest.mark.parametrize("init_args", [{"val": [2], "val+": [3]}, {"val+": [3], "val": [2]}])
+def test_list_append_in_same_config_init_args(parser, init_args):
+    parser.add_argument("--cfg", action="config")
+    parser.add_argument("--obj", type=ListInitArg)
+    value = {"obj": {"class_path": f"{__name__}.ListInitArg", "init_args": init_args}}
+    cfg = parser.parse_args(["--cfg", json.dumps(value)])
+    assert cfg.obj.init_args.val == [2, 3]
 
 
 def test_list_append_default_config_files(parser, tmp_cwd, subtests):

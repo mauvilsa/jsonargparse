@@ -340,6 +340,9 @@ Fixed
   can't decode byte`` without saying which file, or with ``function takes
   exactly 5 arguments (1 given)`` (`#1059
   <https://github.com/mauvilsa/jsonargparse/pull/1059>`__).
+- A config with both ``list`` and ``list+`` ignored ``list``, e.g. ``{"list":
+  [1], "list+": [2]}`` gave ``[2]`` instead of ``[1, 2]`` (`#1059
+  <https://github.com/mauvilsa/jsonargparse/pull/1059>`__).
 
 Changed
 ^^^^^^^
