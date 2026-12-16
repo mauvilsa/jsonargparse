@@ -1878,10 +1878,11 @@ def list_files(tmp_cwd):
     pathlib.Path("files.yaml").write_text("- file1\n- file2\n")
 
 
+@pytest.mark.parametrize("typehint", [list[Path_fr], Optional[list[Path_fr]]], ids=["list", "optional"])
 @pytest.mark.parametrize("value", ["files.lst", "files.yaml", "-"])
 @pytest.mark.usefixtures("list_files")
-def test_list_from_file_without_suffix_deprecation(parser, mock_stdin, value):
-    parser.add_argument("--files", type=list[Path_fr], sub_configs=True)
+def test_list_from_file_without_suffix_deprecation(parser, mock_stdin, value, typehint):
+    parser.add_argument("--files", type=typehint, sub_configs=True)
     with mock_stdin("file1\nfile2\n"), catch_warnings(record=True) as w:
         cfg = parser.parse_args([f"--files={value}"])
     assert_deprecation_warn(

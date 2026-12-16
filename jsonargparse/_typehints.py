@@ -401,8 +401,9 @@ class ActionTypeHint(Action):
             self._supports_append = self.supports_append(self._typehint)
             self.default = self.normalize_default(self.default)
             self.config_keys: tuple[str, ...] = ()
-            if not self.option_strings and get_path_list_type(self._typehint):
-                self.config_keys = (f"{self.dest}{from_file_suffix}",)  # a positional has no option strings for this
+            if f"--{self.dest}" not in self.option_strings and get_path_list_type(self._typehint):
+                # e.g. positional, short option or custom dest, for which config keys are not the options
+                self.config_keys = (f"{self.dest}{from_file_suffix}",)
 
     def normalize_default(self, default):
         from ._signatures import convert_to_dict, is_convertible_to_dict
@@ -795,7 +796,11 @@ class ActionTypeHint(Action):
                     val, config_path = parse_value_or_config(val, enable_path=enable_path)
                 except get_loader_exceptions():
                     config_path = None
-                if config_path is not None and isinstance(val, list) and is_list_pathlike(self._typehint):
+                if (
+                    config_path is not None
+                    and isinstance(val, list)
+                    and is_list_pathlike(get_optional_arg(self._typehint))
+                ):
                     from ._deprecated import deprecation_warning_list_from_file
 
                     deprecation_warning_list_from_file()

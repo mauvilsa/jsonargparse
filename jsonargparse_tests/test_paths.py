@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import dataclasses
 import json
+import locale
 import os
 import pathlib
 import stat
@@ -1010,13 +1011,13 @@ def test_list_path_from_stdin(parser, path_lists, mock_stdin, monkeypatch):
 def test_list_path_from_file_independent_of_mode(parser, tmp_cwd, mode):
     if mode == "yaml":
         pytest.importorskip("yaml")
-    for name in ["- a", "b: c", "# d"]:
+    for name in ["- a", "{b}", "# d"]:
         pathlib.Path(name).touch()
-    pathlib.Path("files.lst").write_text("- a\nb: c\n# d\n")
+    pathlib.Path("files.lst").write_text("- a\n{b}\n# d\n")
     parser.parser_mode = mode
     parser.add_argument("--files", type=List[Path_fr])
     cfg = parser.parse_args(["--files:from=files.lst"])
-    assert_paths(cfg.files, tmp_cwd, ["- a", "b: c", "# d"])
+    assert_paths(cfg.files, tmp_cwd, ["- a", "{b}", "# d"])
 
 
 @pytest.mark.parametrize("key", ["files:from", "files+:from"])
@@ -1060,7 +1061,8 @@ def test_list_path_from_file_errors(parser, path_lists, subtests):
     with subtests.test("binary file"):
         with pytest.raises(ArgumentError) as ctx:
             parser.parse_args(["--files:from=subdir/image.png"])
-        ctx.match("Unable to read the list of paths from 'subdir/image.png': 'utf-8' codec can't decode")
+        if locale.getpreferredencoding(False).lower().replace("-", "") == "utf8":
+            ctx.match("Unable to read the list of paths from 'subdir/image.png': 'utf-8' codec can't decode")
 
     with subtests.test("not a path"):
         with pytest.raises(ArgumentError) as ctx:
@@ -1086,6 +1088,15 @@ def test_list_path_from_file_positional(parser, path_lists):
     parser.add_argument("files", type=List[Path_fr])
     cfg = parser.parse_args(["--cfg=subdir/config.json"])
     assert_paths(cfg.files, path_lists, ["file1", "file2"])
+
+
+@pytest.mark.parametrize("args", [("--files",), ("-f",)], ids=["dest-differs", "short-only"])
+def test_list_path_from_file_config_key_from_dest(parser, path_lists, args):
+    (path_lists / "config.json").write_text('{"inputs:from": "files.lst"}')
+    parser.add_argument("--cfg", action="config")
+    parser.add_argument(*args, dest="inputs", type=List[Path_fr])
+    cfg = parser.parse_args(["--cfg=subdir/config.json"])
+    assert_paths(cfg.inputs, path_lists, ["file1", "file2"])
 
 
 def test_list_path_from_file_selects_path_list_in_union(parser, path_lists):
