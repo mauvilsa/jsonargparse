@@ -8,6 +8,7 @@ import shutil
 import stat
 import threading
 import zipfile
+from calendar import Calendar
 from io import StringIO
 from typing import Any, Callable, Dict, List, Optional, Union
 from unittest.mock import patch
@@ -29,7 +30,6 @@ from jsonargparse_tests.conftest import (
     responses_activate,
     responses_available,
     skip_if_fsspec_unavailable,
-    skip_if_no_pyyaml,
     skip_if_requests_unavailable,
     skip_if_responses_unavailable,
     skip_if_running_as_root,
@@ -1165,6 +1165,24 @@ def test_sub_configs_list_subclass_unparsable_content(parser, tmp_cwd):
     ctx.match("Invalid content in sub-config file item.yaml")
 
 
+@pytest.mark.parametrize(
+    ["item_type", "value", "expected"],
+    [
+        (ItemBase, "item.bin", "Invalid content in sub-config file item.bin"),
+        (List[ItemBase], '["item.bin"]', "Invalid content in sub-config file item.bin"),
+        (List[ItemBase], "item.bin", r"Expected type: List\[ItemBase\]. Got value: item.bin"),
+    ],
+)
+def test_sub_configs_subclass_binary_file(parser, tmp_cwd, item_type, value, expected):
+    pathlib.Path("item.bin").write_bytes(b"\x89PNG\r\n")
+
+    parser.add_argument("--objects", type=item_type, sub_configs=True)
+
+    with pytest.raises(ArgumentError) as ctx:
+        parser.parse_args([f"--objects={value}"])
+    ctx.match(expected)
+
+
 def test_sub_configs_list_callable_return_subclass(parser, item_subconfigs):
     parser.add_argument("--objects", type=List[Callable[[], ItemBase]], sub_configs=True)
 
@@ -1187,228 +1205,6 @@ def test_sub_configs_list_subclass_save_multifile(parser, item_subconfigs):
     assert json_or_yaml_load((out_dir / "config.yaml").read_text()) == main
     assert json_or_yaml_load((out_dir / "item1.yaml").read_text()) == item1_spec
     assert json_or_yaml_load((out_dir / "item2.yaml").read_text()) == item2_spec
-
-
-def test_sub_configs_list_path_fr(parser, tmp_cwd, mock_stdin, subtests):
-    tmpdir = tmp_cwd / "subdir"
-    tmpdir.mkdir()
-    (tmpdir / "file1").touch()
-    (tmpdir / "file2").touch()
-    (tmpdir / "file3").touch()
-    (tmpdir / "file4").touch()
-    (tmpdir / "file5").touch()
-    list_file1 = tmpdir / "files1.lst"
-    list_file2 = tmpdir / "files2.lst"
-    list_file3 = tmpdir / "files3.lst"
-    list_file4 = tmpdir / "files4.lst"
-    list_file1.write_text("file1\nfile2\nfile3\nfile4\n")
-    list_file2.write_text("file5\n")
-    list_file3.touch()
-    list_file4.write_text("file1\nfile2\nfile6\n")
-
-    parser.add_argument(
-        "--list",
-        type=List[Path_fr],
-        sub_configs=True,
-    )
-    parser.add_argument(
-        "--lists",
-        nargs="+",
-        type=List[Path_fr],
-        sub_configs=True,
-    )
-
-    with subtests.test("paths list from file"):
-        cfg = parser.parse_args([f"--list={list_file1}"])
-        assert all(isinstance(x, Path_fr) for x in cfg.list)
-        assert [str(x) for x in cfg.list] == ["file1", "file2", "file3", "file4"]
-
-    with subtests.test("paths list from stdin"):
-        with mock_stdin("file1\nfile2\n"):
-            with Path_drw("subdir").relative_path_context():
-                cfg = parser.parse_args(["--list", "-"])
-        assert all(isinstance(x, Path_fr) for x in cfg.list)
-        assert [str(x) for x in cfg.list] == ["file1", "file2"]
-
-    with subtests.test("paths list from stdin path not exist"):
-        with mock_stdin("file1\nfile2\n"):
-            with pytest.raises(ArgumentError) as ctx:
-                parser.parse_args(["--list", "-"])
-            ctx.match("File does not exist")
-
-    with subtests.test("paths list nargs='+' single"):
-        cfg = parser.parse_args(["--lists", str(list_file1)])
-        assert len(cfg.lists) == 1
-        assert [str(x) for x in cfg.lists[0]] == ["file1", "file2", "file3", "file4"]
-        assert all(isinstance(x, Path_fr) for x in cfg.lists[0])
-
-    with subtests.test("paths list nargs='+' multiple"):
-        cfg = parser.parse_args(["--lists", str(list_file1), str(list_file2)])
-        assert len(cfg.lists) == 2
-        assert [str(x) for x in cfg.lists[0]] == ["file1", "file2", "file3", "file4"]
-        assert [str(x) for x in cfg.lists[1]] == ["file5"]
-
-    with subtests.test("paths list nargs='+' empty"):
-        cfg = parser.parse_args(["--lists", str(list_file3)])
-        assert cfg.lists == [[]]
-
-    with subtests.test("paths list nargs='+' path not exist"):
-        arg = str(list_file4)
-        with pytest.raises(ArgumentError, match=r'(?s)"lists" element 1:.*Not of type Path_fr: File does not exist'):
-            parser.parse_args(["--lists", arg])
-
-    with subtests.test("paths list nargs='+' list not exist"):
-        with pytest.raises(ArgumentError) as ctx:
-            parser.parse_args(["--lists", "no-such-file"])
-        ctx.match("Expected a path but no-such-file is either not accessible or invalid")
-
-
-def test_sub_configs_list_path_fr_relative_to_list_file(parser, tmp_cwd, subtests):
-    subdir = tmp_cwd / "subdir"
-    subdir.mkdir()
-    (subdir / "file1").touch()
-    (subdir / "file2").write_text("file1\n")  # an existing path, which must not be read as a list
-    (subdir / "files.lst").write_text("file1\nfile2\n")
-    (subdir / "single.lst").write_text("file2\n")
-    (subdir / "missing.lst").write_text("file1\nfile3\n")
-    pathlib.Path("config.yaml").write_text(json_or_yaml_dump({"list": "subdir/files.lst"}))
-    pathlib.Path("config_missing.yaml").write_text(json_or_yaml_dump({"list": "subdir/missing.lst"}))
-
-    parser.add_argument("--cfg", action="config")
-    parser.add_argument("--list", type=List[Path_fr], sub_configs=True)
-
-    def resolved(paths):
-        return [pathlib.Path(os.fspath(p)).resolve() for p in paths]
-
-    with subtests.test("list file from command line"):
-        cfg = parser.parse_args(["--list=subdir/files.lst"])
-        assert resolved(cfg.list) == resolved([subdir / "file1", subdir / "file2"])
-
-    with subtests.test("list file from config file"):
-        cfg = parser.parse_args(["--cfg=config.yaml"])
-        assert resolved(cfg.list) == resolved([subdir / "file1", subdir / "file2"])
-
-    with subtests.test("list file with a single path"):
-        cfg = parser.parse_args(["--list=subdir/single.lst"])
-        assert resolved(cfg.list) == resolved([subdir / "file2"])
-
-    list_source = "Source: list of paths file subdir/missing.lst:2\n    2 | file3"
-
-    with subtests.test("path not exist from command line"):
-        with pytest.raises(ArgumentError) as ctx:
-            parser.parse_args(["--list=subdir/missing.lst"])
-        ctx.match("File does not exist")
-        assert list_source in str(ctx.value)
-
-    with subtests.test("path not exist from config file"):
-        with pytest.raises(ArgumentError) as ctx:
-            parser.parse_args(["--cfg=config_missing.yaml"])
-        ctx.match("File does not exist")
-        assert list_source in str(ctx.value)
-
-
-@skip_if_no_pyyaml
-def test_sub_configs_list_path_fr_yaml_list_path_not_exist(parser, tmp_cwd):
-    subdir = tmp_cwd / "subdir"
-    subdir.mkdir()
-    (subdir / "file1").touch()
-    (subdir / "missing.yaml").write_text("- file1\n- file3\n")
-    parser.add_argument("--list", type=List[Path_fr], sub_configs=True)
-    parser.add_argument("--optional", type=Optional[List[Path_fr]], sub_configs=True)
-
-    for arg in ["--list", "--optional"]:
-        with pytest.raises(ArgumentError) as ctx:
-            parser.parse_args([f"{arg}=subdir/missing.yaml"])
-        ctx.match("File does not exist")
-        assert "Source: config file subdir/missing.yaml:2\n    2 | - file3" in str(ctx.value)
-
-
-@pytest.mark.parametrize("validate_defaults", [False, True])
-@patch_parsing_settings
-def test_sub_configs_list_path_fr_default_stdin(parser, tmp_cwd, validate_defaults, mock_stdin, subtests):
-    set_parsing_settings(validate_defaults=validate_defaults)
-    (tmp_cwd / "file1").touch()
-    (tmp_cwd / "file2").touch()
-
-    parser.add_argument(
-        "--list",
-        type=List[Path_fr],
-        sub_configs=True,
-        default="-",
-    )
-
-    with subtests.test("defaults"):
-        defaults = parser.get_defaults()
-        assert defaults.list == "-"
-
-    with subtests.test("without args"):
-        with mock_stdin("file1\nfile2\n"):
-            cfg = parser.parse_args([])
-        assert all(isinstance(x, Path_fr) for x in cfg.list)
-        assert [str(x) for x in cfg.list] == ["file1", "file2"]
-
-    with subtests.test("stdin arg"):
-        with mock_stdin("file1\nfile2\n"):
-            cfg = parser.parse_args(["--list=-"])
-        assert all(isinstance(x, Path_fr) for x in cfg.list)
-        assert [str(x) for x in cfg.list] == ["file1", "file2"]
-
-    with subtests.test("help"):
-        help_str = get_parser_help(parser)
-        assert "'[\"PATH1\",...]' | LIST_OF_PATHS_FILE | -" in help_str
-
-
-class ClassListPath:
-    def __init__(self, files: list[Path_fr]):
-        self.files = files  # pragma: no cover
-
-
-def test_add_class_list_path(parser, tmp_cwd):
-    (tmp_cwd / "file1").touch()
-    (tmp_cwd / "file2").touch()
-    list_file1 = tmp_cwd / "files.lst"
-    list_file1.write_text("file1\nfile2\n")
-
-    parser.add_class_arguments(ClassListPath, "cls", sub_configs=True)
-
-    cfg = parser.parse_args([f"--cls.files={list_file1}"])
-    assert all(isinstance(x, Path_fr) for x in cfg.cls.files)
-    assert [str(x) for x in cfg.cls.files] == ["file1", "file2"]
-
-    help_str = get_parser_help(parser)
-    assert "'[\"PATH1\",...]' | LIST_OF_PATHS_FILE | -" in help_str
-
-
-class ClassOptionalListPath:
-    def __init__(self, files: Optional[list[Path_fr]] = None):
-        self.files = files  # pragma: no cover
-
-
-def test_add_class_optional_list_path(parser, tmp_cwd):
-    subdir = tmp_cwd / "subdir"
-    subdir.mkdir()
-    (subdir / "file1").touch()
-    (subdir / "files.lst").write_text("file1\n")
-    (subdir / "missing.lst").write_text("file1\nfile2\n")
-    (subdir / "null").touch()
-    (subdir / "null.lst").write_text("null\n")  # loads as None, but is a path
-
-    parser.add_class_arguments(ClassOptionalListPath, "cls", sub_configs=True)
-
-    cfg = parser.parse_args(["--cls.files=subdir/files.lst"])
-    assert [pathlib.Path(os.fspath(p)).resolve() for p in cfg.cls.files] == [(subdir / "file1").resolve()]
-    assert cfg.cls.files[0].relative == "file1"
-    assert parser.parse_args(["--cls.files=null"]).cls.files is None
-    cfg = parser.parse_args(["--cls.files=subdir/null.lst"])
-    assert [pathlib.Path(os.fspath(p)).resolve() for p in cfg.cls.files] == [(subdir / "null").resolve()]
-
-    with pytest.raises(ArgumentError) as ctx:
-        parser.parse_args(["--cls.files=subdir/missing.lst"])
-    ctx.match("File does not exist")
-    assert "Source: list of paths file subdir/missing.lst:2\n    2 | file2" in str(ctx.value)
-
-    help_str = get_parser_help(parser)
-    assert "'[\"PATH1\",...]' | LIST_OF_PATHS_FILE | - | null" in help_str
 
 
 class DataOptionalPath:
@@ -1472,3 +1268,285 @@ def test_import_old_path_location():
     from jsonargparse import Path as path_old
 
     assert path_old is Path
+
+
+# list of paths from a file tests
+
+
+@pytest.fixture
+def path_lists(tmp_cwd):
+    """A directory with files, and lists of these files relative to the directory."""
+    subdir = tmp_cwd / "subdir"
+    subdir.mkdir()
+    (subdir / "file1").touch()
+    (subdir / "file2").write_text("file1\n")  # an existing path, which must not be read as a list
+    (subdir / "file3").touch()
+    (subdir / "null").touch()
+    (subdir / "files.lst").write_text("file1\nfile2\n")
+    (subdir / "single.lst").write_text("file3\n")
+    (subdir / "null.lst").write_text("null\n")
+    (subdir / "empty.lst").touch()
+    (subdir / "missing.lst").write_text("file1\nfile4\n")
+    (subdir / "image.png").write_bytes(b"\x89PNG\r\n")
+    return subdir
+
+
+def resolve_paths(paths):
+    return [pathlib.Path(os.fspath(p)).resolve() for p in paths]
+
+
+def assert_paths(paths, directory, names):
+    assert all(isinstance(p, Path_fr) for p in paths)
+    assert resolve_paths(paths) == resolve_paths([directory / n for n in names])
+
+
+@pytest.mark.parametrize("sub_configs", [True, False])
+def test_list_path_from_file(parser, path_lists, sub_configs, subtests):
+    parser.add_argument("--files", type=List[Path_fr], sub_configs=sub_configs)
+
+    for name, expected in {
+        "files.lst": ["file1", "file2"],
+        "single.lst": ["file3"],
+        "null.lst": ["null"],
+        "empty.lst": [],
+    }.items():
+        with subtests.test(name):
+            assert_paths(parser.parse_args([f"--files:from=subdir/{name}"]).files, path_lists, expected)
+
+    with subtests.test("replaces"):
+        cfg = parser.parse_args(["--files:from=subdir/files.lst", "--files:from", "subdir/single.lst"])
+        assert_paths(cfg.files, path_lists, ["file3"])
+
+    with subtests.test("appends"):
+        cfg = parser.parse_args(["--files:from=subdir/files.lst", "--files+:from=subdir/single.lst"])
+        assert_paths(cfg.files, path_lists, ["file1", "file2", "file3"])
+        cfg = parser.parse_args(["--files+:from=subdir/single.lst", "--files+=subdir/file1"])
+        assert_paths(cfg.files, path_lists, ["file3", "file1"])
+
+
+def test_list_path_from_stdin(parser, path_lists, mock_stdin, monkeypatch):
+    monkeypatch.chdir(path_lists)
+    parser.add_argument("--files", type=List[Path_fr])
+    with mock_stdin("file1\nfile2\n"):
+        cfg = parser.parse_args(["--files:from", "-"])
+    assert_paths(cfg.files, path_lists, ["file1", "file2"])
+
+
+@pytest.mark.parametrize("mode", ["json", "yaml"])
+def test_list_path_from_file_independent_of_mode(parser, tmp_cwd, mode):
+    if mode == "yaml":
+        pytest.importorskip("yaml")
+    for name in ["- a", "b: c", "# d"]:
+        pathlib.Path(name).touch()
+    pathlib.Path("files.lst").write_text("- a\nb: c\n# d\n")
+    parser.parser_mode = mode
+    parser.add_argument("--files", type=List[Path_fr])
+    cfg = parser.parse_args(["--files:from=files.lst"])
+    assert_paths(cfg.files, tmp_cwd, ["- a", "b: c", "# d"])
+
+
+@pytest.mark.parametrize("key", ["files:from", "files+:from"])
+def test_list_path_from_file_in_config(parser, path_lists, key):
+    (path_lists / "config.json").write_text(json.dumps({key: "files.lst"}))
+    parser.add_argument("--cfg", action="config")
+    parser.add_argument("--files", type=List[Path_fr])
+
+    cfg = parser.parse_args(["--cfg=subdir/config.json"])
+    assert_paths(cfg.files, path_lists, ["file1", "file2"])
+    assert "files:from" not in cfg
+    assert list(json_or_yaml_load(parser.dump(cfg, skip_unset=True))) == ["files"]
+
+
+def test_list_path_from_file_pathlib(parser, path_lists):
+    parser.add_argument("--files", type=List[pathlib.Path])
+    cfg = parser.parse_args(["--files:from=subdir/files.lst"])
+    assert cfg.files == [pathlib.Path("file1"), pathlib.Path("file2")]
+
+
+def test_list_path_from_file_errors(parser, path_lists, subtests):
+    (path_lists / "config.json").write_text('{"files:from": "missing.lst"}')
+    (path_lists / "invalid.json").write_text('{\n  "files:from": 1\n}')
+    parser.add_argument("--cfg", action="config")
+    parser.add_argument("--files", type=List[Path_fr])
+
+    for name, args in {
+        "listed path from command line": ["--files:from=subdir/missing.lst"],
+        "listed path from config": ["--cfg=subdir/config.json"],
+    }.items():
+        with subtests.test(name):
+            with pytest.raises(ArgumentError) as ctx:
+                parser.parse_args(args)
+            ctx.match("File does not exist")
+            assert "Source: list of paths file subdir/missing.lst:2\n    2 | file4" in str(ctx.value)
+
+    with subtests.test("list file not exist"):
+        with pytest.raises(ArgumentError, match="Unable to read the list of paths from 'none.lst': File does not"):
+            parser.parse_args(["--files:from=none.lst"])
+
+    with subtests.test("binary file"):
+        with pytest.raises(ArgumentError) as ctx:
+            parser.parse_args(["--files:from=subdir/image.png"])
+        ctx.match("Unable to read the list of paths from 'subdir/image.png': 'utf-8' codec can't decode")
+        ctx.match("Source: command line argument --files:from")
+
+    with subtests.test("not a path"):
+        with pytest.raises(ArgumentError) as ctx:
+            parser.parse_args(["--cfg=subdir/invalid.json"])
+        ctx.match("Unable to read the list of paths from 1: Expected path to be a string")
+
+
+@pytest.mark.parametrize(
+    "list_type",
+    [
+        List[Path_fr],
+        Optional[List[Path_fr]],
+        pytest.param(Union[Calendar, List[Path_fr]], id="union-with-class"),  # a class enables loading sub-configs
+    ],
+)
+def test_list_path_append_never_reads_file(parser, path_lists, monkeypatch, list_type):
+    monkeypatch.chdir(path_lists)
+    pathlib.Path("list.json").write_text('["file1"]')
+    pathlib.Path("config.json").write_text('{"files+": "image.png"}')
+    parser.add_argument("--cfg", action="config")
+    parser.add_argument("--files", type=list_type, sub_configs=True)
+
+    cfg = parser.parse_args(["--files+=files.lst", "--files+=image.png", "--files+=list.json"])
+    assert_paths(cfg.files, path_lists, ["files.lst", "image.png", "list.json"])
+    cfg = parser.parse_args(["--cfg=config.json"])
+    assert_paths(cfg.files, path_lists, ["image.png"])
+
+
+@pytest.mark.parametrize("list_type", [List[Path_fr], Optional[List[Path_fr]], Union[int, List[Path_fr]]])
+def test_list_path_without_from_suggests_it(parser, path_lists, list_type, mock_stdin, subtests):
+    (path_lists / "config.json").write_text('{"in-files": "files.lst"}')
+    parser.add_argument("--cfg", action="config")
+    parser.add_argument("--in-files", type=list_type, sub_configs=True)
+    suggestion = "To read a list of paths from a file, use in-files:from"
+
+    for args in [["--in-files=subdir/files.lst"], ["--cfg=subdir/config.json"]]:
+        with subtests.test(args[0]):
+            with pytest.raises(ArgumentError) as ctx:
+                parser.parse_args(args)
+            ctx.match("Expected type: ")
+            ctx.match(suggestion)
+
+    with subtests.test("stdin"):
+        with mock_stdin("subdir/file1\n"), pytest.raises(ArgumentError, match=suggestion):
+            parser.parse_args(["--in-files=-"])
+
+    with subtests.test("not a file"):
+        with pytest.raises(ArgumentError) as ctx:
+            parser.parse_args(["--in-files=none.lst"])
+        assert ":from" not in str(ctx.value)
+
+
+@pytest.mark.parametrize("default", ["-", "subdir/files.lst"])
+@patch_parsing_settings
+def test_list_path_default_is_not_read_as_file(parser, path_lists, default):
+    set_parsing_settings(validate_defaults=True)
+    with pytest.raises(ValueError, match="To read a list of paths from a file, use files:from"):
+        parser.add_argument("--files", type=List[Path_fr], sub_configs=True, default=default)
+
+
+def test_list_path_from_file_nargs(parser, path_lists):
+    (path_lists / "config.json").write_text('{"lists:from": ["files.lst", "single.lst"]}')
+    parser.add_argument("--cfg", action="config")
+    parser.add_argument("--lists", nargs="+", type=List[Path_fr])
+
+    for args in [["--lists:from", "subdir/files.lst", "subdir/single.lst"], ["--cfg=subdir/config.json"]]:
+        cfg = parser.parse_args(args)
+        assert len(cfg.lists) == 2
+        assert_paths(cfg.lists[0], path_lists, ["file1", "file2"])
+        assert_paths(cfg.lists[1], path_lists, ["file3"])
+
+
+def test_list_path_from_file_positional(parser, path_lists):
+    (path_lists / "config.json").write_text('{"files:from": "files.lst"}')
+    parser.add_argument("--cfg", action="config")
+    parser.add_argument("files", type=List[Path_fr])
+    cfg = parser.parse_args(["--cfg=subdir/config.json"])
+    assert_paths(cfg.files, path_lists, ["file1", "file2"])
+    with pytest.raises(ArgumentError, match="To read a list of paths from a file, use files:from"):
+        parser.parse_args(["subdir/files.lst"])
+
+
+def test_list_path_from_file_selects_path_list_in_union(parser, path_lists):
+    # the line in the file is also valid for List[Calendar], but :from always gives the list of paths
+    (path_lists / "calendars.lst").write_text("calendar.Calendar\n")
+    (path_lists / "calendar.Calendar").touch()
+    parser.add_argument("--val", type=Union[Calendar, List[Calendar], List[os.PathLike]])
+
+    cfg = parser.parse_args(["--val=calendar.Calendar"])
+    assert cfg.val.class_path == "calendar.Calendar"
+    cfg = parser.parse_args(["--val:from=subdir/calendars.lst"])
+    assert cfg.val == ["calendar.Calendar"]
+
+
+def test_list_path_from_file_not_combined_with_keep_and_discard(parser, path_lists):
+    # a class in the union adds the :keep and :discard aliases, which don't apply to :from
+    parser.add_argument("--val", type=Union[Calendar, List[Path_fr]])
+
+    assert parser.parse_args(["--val:keep=calendar.Calendar"]).val.class_path == "calendar.Calendar"
+    help_str = get_parser_help(parser)
+    assert "--val:from" in help_str
+    assert ":from:" not in help_str
+    with pytest.raises(ArgumentError, match="nrecognized arguments: --val:from:keep"):
+        parser.parse_args(["--val:from:keep=subdir/files.lst"])
+
+
+def test_list_path_from_file_only_for_lists_of_paths(parser, path_lists):
+    parser.add_argument("--strs", type=List[str], sub_configs=True)
+    parser.add_argument("--path", type=Path_fr)
+    for name in ["strs", "path"]:
+        with pytest.raises(ArgumentError, match=f"nrecognized arguments: --{name}:from"):
+            parser.parse_args([f"--{name}:from=subdir/files.lst"])
+    with pytest.raises(ArgumentError, match=r"Expected type: List\[str\]. Got value: "):
+        parser.parse_args(["--strs=subdir/files.lst"])
+
+
+def test_list_path_from_file_help(parser):
+    parser.add_argument("--files", type=List[Path_fr], help="Input files")
+    parser.add_argument("--optional", type=Optional[List[Path_fr]])
+    help_str = " ".join(get_parser_help(parser).split())
+    assert "--files+ '[\"PATH1\",...]' Input files" in help_str  # without listing the :from options
+    assert "read a list of paths from a file or stdin: --files:from, --files+:from)" in help_str
+    assert "'[\"PATH1\",...]' | null" in help_str
+
+
+class ClassListPath:
+    def __init__(self, files: Optional[list[Path_fr]] = None):
+        self.files = files
+
+
+@pytest.mark.parametrize("add_method", ["add_class_arguments", "add_subclass_arguments"])
+def test_list_path_from_file_in_class(parser, path_lists, add_method):
+    class_path = f"{__name__}.ClassListPath"
+    args = []
+    (path_lists / "config.json").write_text('{"cls": {"files:from": "files.lst"}}')
+    (path_lists / "append.json").write_text('{"cls": {"files+:from": "single.lst"}}')
+    if add_method == "add_subclass_arguments":
+        args = [f"--cls={class_path}"]
+        for name in ["config.json", "append.json"]:
+            config = json.loads((path_lists / name).read_text())
+            spec = {"class_path": class_path, "init_args": config["cls"]}
+            (path_lists / name).write_text(json.dumps({"cls": spec}))
+    parser.add_argument("--cfg", action="config")
+    getattr(parser, add_method)(ClassListPath, "cls")
+
+    for value_args, expected in [
+        (["--cls.files:from=subdir/files.lst"], ["file1", "file2"]),
+        (["--cls.files:from=subdir/files.lst", "--cls.files+:from=subdir/single.lst"], ["file1", "file2", "file3"]),
+        (["--cfg=subdir/config.json"], ["file1", "file2"]),
+        (["--cfg=subdir/config.json", "--cfg=subdir/append.json"], ["file1", "file2", "file3"]),
+    ]:
+        init = parser.instantiate(parser.parse_args(args + value_args))
+        assert_paths(init.cls.files, path_lists, expected)
+
+
+def test_list_path_from_file_in_subcommand(parser, subparser, path_lists):
+    (path_lists / "config.json").write_text('{"run": {"files:from": "files.lst"}}')
+    subparser.add_argument("--files", type=List[Path_fr])
+    parser.add_argument("--cfg", action="config")
+    parser.add_subcommands().add_subcommand("run", subparser)
+    for args in [["run", "--files:from=subdir/files.lst"], ["--cfg=subdir/config.json"]]:
+        assert_paths(parser.parse_args(args).run.files, path_lists, ["file1", "file2"])

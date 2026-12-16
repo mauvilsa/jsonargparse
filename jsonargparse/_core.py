@@ -107,6 +107,8 @@ from ._subcommands import (
 )
 from ._typehints import (
     ActionTypeHint,
+    as_path_list_file,
+    from_file_suffix,
     has_subclass_spec,
     is_subclass_spec,
     replace_type_vars,
@@ -1282,8 +1284,7 @@ class ArgumentParser(ActionsContainer, argparse.ArgumentParser):
                 self._logger.debug("Parsed default configuration from path: %s", name)
 
             if not defer_sub_defaults:
-                with parser_context(validating_defaults=True):
-                    ActionTypeHint.add_sub_defaults(self, cfg)
+                ActionTypeHint.add_sub_defaults(self, cfg)
 
         return cfg
 
@@ -1632,7 +1633,10 @@ class ArgumentParser(ActionsContainer, argparse.ArgumentParser):
 
                 action_dest = action.dest if subcommand is None else subcommand + "." + action.dest
                 append = False
-                if action_dest not in cfg and key.endswith("+"):
+                if action_dest != key and key.endswith(from_file_suffix):
+                    append = key[: -len(from_file_suffix)].endswith("+")
+                    cfg[action_dest] = as_path_list_file(action, cfg.pop(key))
+                elif action_dest not in cfg and key.endswith("+"):
                     append = True
                     cfg[action_dest] = cfg.pop(key)
                 elif action_dest != key and key in cfg:

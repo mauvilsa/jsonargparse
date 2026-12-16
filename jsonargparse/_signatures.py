@@ -46,7 +46,6 @@ from ._typehints import (
     Untyped,
     callable_instances,
     get_subclass_names,
-    is_list_pathlike,
     is_optional,
     is_subclass_container_typehint,
     not_required_types,
@@ -119,7 +118,7 @@ class SignatureArguments(LoggerProperty):
             fail_untyped: Whether to raise an exception for parameters that don't have a type:
                 True for the required ones, "all" for all of them, False for none.
             sub_configs: Whether parameters with a class type (also within containers or as a callable
-                return) or a list of paths type can be given as a path to a config file that holds them.
+                return) can be given as a path to a config file that holds them.
 
         Returns:
             The list of arguments added.
@@ -214,7 +213,7 @@ class SignatureArguments(LoggerProperty):
             fail_untyped: Whether to raise an exception for parameters that don't have a type:
                 True for the required ones, "all" for all of them, False for none.
             sub_configs: Whether parameters with a class type (also within containers or as a callable
-                return) or a list of paths type can be given as a path to a config file that holds them.
+                return) can be given as a path to a config file that holds them.
 
         Returns:
             The list of arguments added.
@@ -276,7 +275,7 @@ class SignatureArguments(LoggerProperty):
             fail_untyped: Whether to raise an exception for parameters that don't have a type:
                 True for the required ones, "all" for all of them, False for none.
             sub_configs: Whether parameters with a class type (also within containers or as a callable
-                return) or a list of paths type can be given as a path to a config file that holds them.
+                return) can be given as a path to a config file that holds them.
 
         Returns:
             The list of arguments added.
@@ -334,7 +333,7 @@ class SignatureArguments(LoggerProperty):
             fail_untyped: Whether to raise an exception for parameters that don't have a type:
                 True for the required ones, "all" for all of them, False for none.
             sub_configs: Whether parameters with a class type (also within containers or as a callable
-                return) or a list of paths type can be given as a path to a config file that holds them.
+                return) can be given as a path to a config file that holds them.
             instantiate: Whether the group should be instantiated.
             call_target: For a function or method, what the group is bound to on instantiation,
                 a callable or the name of a method to call on an instance.
@@ -577,7 +576,6 @@ class SignatureArguments(LoggerProperty):
             enable_path = sub_configs and (
                 ActionTypeHint.is_subclass_typehint(annotation, all_subtypes=False, also_closed=True)
                 or is_return_subclass_typehint
-                or is_list_pathlike(annotation)
                 or is_subclass_container_typehint(annotation, also_closed=True)
             )
             args = ActionTypeHint.prepare_add_argument(
