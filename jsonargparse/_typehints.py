@@ -779,6 +779,12 @@ class ActionTypeHint(Action):
         for num, val in enumerate(value):
             load_error = file_load_error = None
             try:
+                if (
+                    (validating_defaults.get() or sub_defaults.get())
+                    and val == self.default
+                    and self._is_valid_string(val)
+                ):
+                    continue
                 orig_val = val
                 enable_path = self._enable_path and not isinstance(val, NestedArg)
                 try:

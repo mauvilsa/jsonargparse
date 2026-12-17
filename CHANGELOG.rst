@@ -94,6 +94,10 @@ Added
 
 Fixed
 ^^^^^
+- A ``str`` default such as ``"null"`` or ``"true"`` for a type that accepts
+  ``str``, e.g. ``Optional[str]`` or ``Union[bool, str]``, being parsed as
+  ``None`` or ``True`` instead of being kept as the given string (`#1060
+  <https://github.com/mauvilsa/jsonargparse/pull/1060>`__).
 - Parsing a list took time quadratic in its number of items (`#975
   <https://github.com/mauvilsa/jsonargparse/pull/975>`__).
 - ``shtab`` bash completions not listing the choices on ``<TAB><TAB>`` when
