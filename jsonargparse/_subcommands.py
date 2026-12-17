@@ -58,7 +58,7 @@ def find_action_and_subcommand(
 
     fallback_action = None
     for action in actions:
-        if action.dest == dest or f"--{dest}" in action.option_strings:
+        if action.dest == dest or f"--{dest}" in action.option_strings or dest in getattr(action, "config_keys", ()):
             from ._actions import ActionFail, _ActionConfigLoad
 
             if isinstance(action, (_ActionConfigLoad, ActionFail)):

@@ -91,6 +91,19 @@ changes:
   in v5, and so does the ``jsonargparse._common.Unset`` value that it dumped in
   configs. Define a sentinel of your own instead, and remove those entries from
   configs, so that they get the default.
+- **Files with a list of paths need the :from suffix.** Gives a deprecation
+  warning in v4. For ``list[<path_type>]`` with ``sub_configs=True``, in the
+  command line replace ``--files paths.lst`` with ``--files:from paths.lst``,
+  and ``--files -`` with ``--files:from -``. In config files replace ``files:
+  paths.lst`` with ``files:from: paths.lst``. ``:from`` only reads plain text
+  files with one path per line, not YAML or JSON. So if a config refers to a
+  YAML or JSON file that has the list of paths, move that list into the config
+  itself, or convert the file to one path per line. Where the suffix can't be
+  added, i.e. positional arguments in the command line, environment variables,
+  defaults and lists nested in other types, give the paths as a list, e.g.
+  ``'["file1", "file2"]'``. The same goes for other list types, e.g.
+  ``list[str]``, for which text files are no longer read. ``--files+ file``
+  always appends the given path.
 - **Configs can no longer import and instantiate anything.** See `Subclass specs
   and import paths`_ below.
 - **Function and method groups are instantiated.** For a group added by
@@ -325,7 +338,11 @@ type hints:
 
    # after
    parser.add_argument("--file", type=path_type("fr"))
-   parser.add_argument("--files", type=list[path_type("fr")], sub_configs=True)
+   parser.add_argument("--files", type=list[path_type("fr")])
+
+``ActionPathList`` read the paths from a file. To do this with the type hint, add
+the ``:from`` suffix to the argument, i.e. ``--files:from paths.lst`` instead of
+``--files paths.lst``.
 
 **Path object API changes:**
 

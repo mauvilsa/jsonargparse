@@ -74,7 +74,6 @@ defaults_cache: ContextVar[Namespace | None] = ContextVar("defaults_cache", defa
 lenient_check: ContextVar[bool | str] = ContextVar("lenient_check", default=False)
 parsing_defaults: ContextVar[bool] = ContextVar("parsing_defaults", default=False)
 single_subcommand: ContextVar[bool] = ContextVar("single_subcommand", default=True)
-validating_defaults: ContextVar[bool] = ContextVar("validating_defaults", default=False)
 validating_values: ContextVar[bool] = ContextVar("validating_values", default=False)
 deferring_sub_defaults: ContextVar[bool] = ContextVar("deferring_sub_defaults", default=False)
 load_value_mode: ContextVar[str | None] = ContextVar("load_value_mode", default=None)
@@ -92,7 +91,6 @@ parser_context_vars = {
     "lenient_check": lenient_check,
     "parsing_defaults": parsing_defaults,
     "single_subcommand": single_subcommand,
-    "validating_defaults": validating_defaults,
     "validating_values": validating_values,
     "deferring_sub_defaults": deferring_sub_defaults,
     "load_value_mode": load_value_mode,
@@ -571,7 +569,7 @@ def validate_default(container: ActionsContainer, action: argparse.Action, logge
     if isinstance(container, ArgumentGroup):
         container = container.parser
     try:
-        with parser_context(parent_parser=container, validating_defaults=True):
+        with parser_context(parent_parser=container):
             action.default = None
             action.default = action._check_type_(default)  # type: ignore[attr-defined]
     except Exception as ex:

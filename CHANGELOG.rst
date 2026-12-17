@@ -76,9 +76,6 @@ Added
   file, e.g. ``pyproject.toml#tool.myapp``, in default config files, the config
   argument and ``parse_path``. Default config files without the key are skipped
   (`#1022 <https://github.com/mauvilsa/jsonargparse/pull/1022>`__).
-- ``Optional[list[<path_type>]]`` with ``sub_configs=True`` also accepts a file
-  with a list of paths (`#1023
-  <https://github.com/mauvilsa/jsonargparse/pull/1023>`__).
 - ``shtab`` zsh completion scripts now show the expected type of values, like
   the bash scripts do, and list without inserting the choices of types that
   accept other values, e.g. ``null`` for ``int | None`` (`#1024
@@ -223,11 +220,11 @@ Fixed
   defined in ``_io``, only showing the defining path, as if it was the one
   imported, and not saying which path to allow (`#1020
   <https://github.com/mauvilsa/jsonargparse/pull/1020>`__).
-- Plain text files listing paths, i.e. ``list[<path_type>]`` with
-  ``sub_configs=True``, failing with an unclear ``Expected type ... Got value``
-  error when the file is not in the working directory or a listed path does not
-  exist. Also, a file listing a single existing file giving the lines of that
-  file instead (`#1023 <https://github.com/mauvilsa/jsonargparse/pull/1023>`__).
+- Plain text files listing paths failing with an unclear ``Expected type ... Got
+  value`` error when the file is not in the working directory or a listed path
+  does not exist. Also, a file listing a single existing file giving the lines
+  of that file instead (`#1023
+  <https://github.com/mauvilsa/jsonargparse/pull/1023>`__).
 - ``add_argument`` with ``sub_configs=True`` and a class type not accepting
   sub-config files for the parameters of nested classes, failing with
   ``Unexpected import path format`` (`#1023
@@ -334,6 +331,18 @@ Fixed
   'NoneType' object has no attribute ...``, and in an environment variable
   reported as not provided, or ignored if the subcommand is not required
   (`#1057 <https://github.com/mauvilsa/jsonargparse/pull/1057>`__).
+- For ``list[<path_type>]`` with ``sub_configs=True``, appending the path of a
+  file, e.g. ``--files+ image.png``, failed with ``'utf-8' codec can't decode
+  byte`` for a binary file, and for a config file containing a list of paths,
+  appended these instead of the given path (`#1059
+  <https://github.com/mauvilsa/jsonargparse/pull/1059>`__).
+- A binary file given where a sub-config is expected failed with ``'utf-8' codec
+  can't decode byte`` without saying which file, or with ``function takes
+  exactly 5 arguments (1 given)`` (`#1059
+  <https://github.com/mauvilsa/jsonargparse/pull/1059>`__).
+- A config with both ``list`` and ``list+`` ignored ``list``, e.g. ``{"list":
+  [1], "list+": [2]}`` gave ``[2]`` instead of ``[1, 2]`` (`#1059
+  <https://github.com/mauvilsa/jsonargparse/pull/1059>`__).
 
 Changed
 ^^^^^^^
@@ -471,6 +480,11 @@ Changed
 - Errors for optional packages that are not installed now say which extra to
   install, e.g. ``pip install "jsonargparse[urls]"`` (`#1057
   <https://github.com/mauvilsa/jsonargparse/pull/1057>`__).
+- ``list[<path_type>]`` with ``sub_configs=True`` no longer reads the paths from
+  a file given without the new ``:from`` suffix, e.g. ``--files paths.lst`` is
+  now ``--files:from paths.lst``. Neither are the lines of a text file read as
+  the items of other list types, see :ref:`migrate-v5` (`#1059
+  <https://github.com/mauvilsa/jsonargparse/pull/1059>`__).
 
 Removed
 ^^^^^^^
@@ -482,6 +496,26 @@ Removed
 - The ``yaml.SafeDumper`` representer for ``Namespace``, which was only added
   for backward compatibility in pytorch-lightning (`#969
   <https://github.com/mauvilsa/jsonargparse/pull/969>`__).
+
+
+v4.55.0 (unreleased)
+--------------------
+
+Added
+^^^^^
+- Types that include a list of paths, e.g. ``list[<path_type>]``, get a
+  ``:from`` suffix to read the paths from a plain text file or stdin, both in
+  the command line and in configs, e.g. ``--files:from paths.lst``, or
+  ``--files+:from`` to append them. Doesn't require ``sub_configs=True`` (`#1058
+  <https://github.com/mauvilsa/jsonargparse/pull/1058>`__).
+
+Deprecated
+^^^^^^^^^^
+- With ``sub_configs=True``, reading the items of a list from a file given
+  without the new ``:from`` suffix, e.g. ``--files paths.lst``. From v5.0.0 it
+  fails. For ``list[<path_type>]`` use ``--files:from paths.lst``, for other
+  list types give the items directly (`#1058
+  <https://github.com/mauvilsa/jsonargparse/pull/1058>`__).
 
 
 v4.54.0 (2026-12-09)
