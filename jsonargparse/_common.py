@@ -573,10 +573,7 @@ def validate_default(container: ActionsContainer, action: argparse.Action, logge
     try:
         with parser_context(parent_parser=container, validating_defaults=True):
             action.default = None
-            if isinstance(action, ActionTypeHint) and action._is_valid_string(default):
-                action.default = default  # a str default is not yaml parsed, e.g. 'null' for Optional[str]
-            else:
-                action.default = action._check_type_(default)  # type: ignore[attr-defined]
+            action.default = action._check_type_(default)  # type: ignore[attr-defined]
     except Exception as ex:
         action.default = default
         msg = f"Default value is not valid: {ex}"

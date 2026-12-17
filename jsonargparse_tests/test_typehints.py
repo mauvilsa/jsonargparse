@@ -181,51 +181,6 @@ def test_str_union_default_comment_like(parser):
     assert parser.parse_args([]).val == "#default"
 
 
-def function_str_default_null(val: Optional[str] = "null"):
-    return val
-
-
-def function_str_default_tilde(val: Optional[str] = "~"):
-    return val
-
-
-def function_str_default_true(val: Union[bool, str] = "true"):
-    return val
-
-
-def function_str_default_int_str(val: Union[int, str] = "3"):
-    return val
-
-
-@pytest.mark.parametrize(
-    "function",
-    [
-        function_str_default_null,
-        function_str_default_tilde,
-        function_str_default_true,
-        function_str_default_int_str,
-    ],
-)
-def test_str_default_yaml_like_from_signature(parser, function):
-    parser.add_function_arguments(function)
-    expected = function()
-    assert isinstance(expected, str)
-    assert parser.get_defaults().val == expected
-    assert parser.parse_args([]).val == expected
-
-
-def test_str_default_yaml_like_add_argument_and_cli_value(parser):
-    parser.add_argument("--val", type=Optional[str], default="null")
-    assert parser.parse_args([]).val == "null"
-    assert parser.parse_args(["--val=null"]).val is None
-    assert parser.parse_args(["--val=other"]).val == "other"
-
-
-def test_str_default_not_str_type_still_parsed(parser):
-    parser.add_argument("--val", type=int, default="3")
-    assert parser.get_defaults().val == 3
-
-
 def test_bool_parse(parser):
     parser.add_argument("--val", type=bool)
     assert parser.get_defaults().val is None
