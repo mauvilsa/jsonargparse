@@ -821,9 +821,11 @@ The content of the file is read with the :py:meth:`.Path.read_text` method, e.g.
 ``info_db = cfg.databases.info.read_text()``.
 
 An argument with a path type can be given ``nargs='+'`` to accept multiple
-paths, i.e. ``--files file1 file2``. To instead read a list of paths from a
-plain text file or from stdin, add the argument with type ``list[<path_type>]``
-and ``sub_configs=True``. The special string ``'-'`` means stdin:
+paths, i.e. ``--files file1 file2``. With type ``list[<path_type>]``, also when
+in a union, e.g. with ``None``, the paths can be read from a plain text file
+that has one path per line, by adding ``:from`` as suffix to the argument name.
+Relative paths in the file are relative to its location. The special string
+``'-'`` means stdin:
 
 .. testsetup:: path_list
 
@@ -849,9 +851,12 @@ and ``sub_configs=True``. The special string ``'-'`` means stdin:
 
     from jsonargparse.typing import Path_fr
 
-    parser.add_argument("--list", type=list[Path_fr], sub_configs=True)
-    cfg = parser.parse_args(["--list", "paths.lst"])  # File with list of paths
-    cfg = parser.parse_args(["--list", "-"])  # List of paths from stdin
+    parser.add_argument("--list", type=list[Path_fr])
+    cfg = parser.parse_args(["--list:from", "paths.lst"])  # File with list of paths
+    cfg = parser.parse_args(["--list:from", "-"])  # List of paths from stdin
+
+In config files the suffix is added to the key, i.e. ``list:from: paths.lst``.
+To append the paths in the file to the current list, use ``--list+:from``.
 
 Without ``nargs``, the argument expects a single value. So giving several paths
 directly on the command line requires the YAML/JSON array syntax, i.e. ``--list
@@ -868,9 +873,14 @@ automatically from type hints in signatures, i.e. with :func:`.auto_cli`,
 
 .. note::
 
-    Setting both ``nargs='+'`` and ``sub_configs=True`` for an argument of type
-    ``list[<path_type>]`` makes each given value produce a list of paths, which
-    might not be what you expect.
+    Setting ``nargs='+'`` for an argument of type ``list[<path_type>]`` makes
+    each given value produce a list of paths, which might not be what you
+    expect.
+
+.. note::
+
+    A positional argument has no name to which a suffix can be added in the
+    command line, so for these ``:from`` is only possible in config files.
 
 .. note::
 

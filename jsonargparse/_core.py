@@ -96,6 +96,8 @@ from ._subcommands import (
 )
 from ._typehints import (
     ActionTypeHint,
+    as_path_list_file,
+    from_file_suffix,
     is_subclass_spec,
     replace_type_vars,
     strip_required_typehint,
@@ -1408,7 +1410,10 @@ class ArgumentParser(ParserDeprecations, ActionsContainer, argparse.ArgumentPars
 
             action_dest = action.dest if subcommand is None else subcommand + "." + action.dest
             append = False
-            if action_dest not in cfg and key.endswith("+"):
+            if action_dest != key and key.endswith(from_file_suffix):
+                append = key[: -len(from_file_suffix)].endswith("+")
+                cfg[action_dest] = as_path_list_file(action, cfg.pop(key))
+            elif action_dest not in cfg and key.endswith("+"):
                 append = True
                 cfg[action_dest] = cfg.pop(key)
             elif action_dest != key and key in cfg:

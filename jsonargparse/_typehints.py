@@ -35,6 +35,7 @@ from typing import (
     MutableMapping,
     MutableSequence,
     MutableSet,
+    NamedTuple,
     NoReturn,
     Reversible,
     Sequence,
@@ -399,6 +400,10 @@ class ActionTypeHint(Action):
             super().__init__(**kwargs)
             self._supports_append = self.supports_append(self._typehint)
             self.default = self.normalize_default(self.default)
+            self.config_keys: tuple[str, ...] = ()
+            if f"--{self.dest}" not in self.option_strings and get_path_list_type(self._typehint):
+                # e.g. positional, short option or custom dest, for which config keys are not the options
+                self.config_keys = (f"{self.dest}{from_file_suffix}",)
 
     def normalize_default(self, default):
         from ._signatures import convert_to_dict, is_convertible_to_dict
@@ -442,8 +447,10 @@ class ActionTypeHint(Action):
         typehint = kwargs.pop("type")
         if args[0].startswith("--") and ActionTypeHint.supports_append(typehint):
             args = tuple(list(args) + [f"{a}+" for a in args if a.startswith("--")])
+        from_file_args = [f"{a}{from_file_suffix}" for a in args if a.startswith("--") and get_path_list_type(typehint)]
         if args[0].startswith("--") and ActionTypeHint.supports_prior_init_args(typehint):
             args = tuple(list(args) + [f"{a}:{m}" for m in prior_init_args_modes for a in args if a.startswith("--")])
+        args = tuple(list(args) + from_file_args)
         if get_registered_type(typehint) is None and get_help_types(typehint):
             help_option = f"--{args[0]}.help" if args[0][0] != "-" else f"{args[0]}.help"
             help_action = container.add_argument(help_option, action=_ActionHelpClassPath(typehint=typehint))
@@ -668,11 +675,11 @@ class ActionTypeHint(Action):
         ) or ActionTypeHint.is_return_subclass_typehint(typehint)
 
     @staticmethod
-    def without_prior_init_args_aliases(action):
-        """A copy of the action without the --option:mode aliases, for help and completions that list each option."""
+    def without_colon_aliases(action):
+        """A copy of the action without aliases like --option:keep, for help and completions that list each option."""
         if not isinstance(action, ActionTypeHint):
             return action
-        option_strings = [o for o in action.option_strings if not action.get_prior_init_args_mode(o)]
+        option_strings = [o for o in action.option_strings if not action.is_colon_alias(o)]
         if option_strings == action.option_strings:
             return action
         action = copy(action)
@@ -686,6 +693,18 @@ class ActionTypeHint(Action):
             if mode in prior_init_args_modes and option in self.option_strings:
                 return mode
         return None
+
+    def is_colon_alias(self, opt_str) -> bool:
+        return self.get_prior_init_args_mode(opt_str) is not None or self.is_from_file_option(opt_str)
+
+    def is_from_file_option(self, opt_str) -> bool:
+        """Whether an option string is an alias --option:from or --option+:from."""
+        return (
+            isinstance(opt_str, str)
+            and opt_str.endswith(from_file_suffix)
+            and opt_str in self.option_strings
+            and opt_str[: -len(from_file_suffix)] in self.option_strings
+        )
 
     def serialize(self, value, dump_kwargs=None):
         sub_add_kwargs = getattr(self, "sub_add_kwargs", {})
@@ -733,8 +752,11 @@ class ActionTypeHint(Action):
                 else:
                     sub_opt = opt_str[len(f"{option}.") :]
                 val = NestedArg(key=sub_opt, val=val)
-            append = isinstance(opt_str, str) and opt_str.endswith("+") and opt_str[:-1] in self.option_strings
             prior_init_args = self.get_prior_init_args_mode(opt_str)
+            if self.is_from_file_option(opt_str):
+                val = as_path_list_file(self, val)
+                opt_str = opt_str[: -len(from_file_suffix)]
+            append = isinstance(opt_str, str) and opt_str.endswith("+") and opt_str[:-1] in self.option_strings
             val = self._check_type_(
                 val, append=append, cfg=cfg, mode=parser.parser_mode, prior_init_args=prior_init_args
             )
@@ -765,11 +787,23 @@ class ActionTypeHint(Action):
         for num, val in enumerate(value):
             try:
                 orig_val = val
+                if isinstance(val, PathListFile):
+                    prev_val = cfg.get(self.dest) if cfg else None
+                    value[num] = adapt_path_list_file(val, self._typehint, prev_val, append, self.logger)
+                    continue
                 enable_path = self._enable_path and not isinstance(val, NestedArg)
                 try:
                     val, config_path = parse_value_or_config(val, enable_path=enable_path)
                 except get_loader_exceptions():
                     config_path = None
+                if (
+                    config_path is not None
+                    and isinstance(val, list)
+                    and is_list_pathlike(get_optional_arg(self._typehint))
+                ):
+                    from ._deprecated import deprecation_warning_list_from_file
+
+                    deprecation_warning_list_from_file()
                 val = with_prior_init_args(val, prior_init_args)
                 path_meta = val.pop("__path__", None) if isinstance(val, dict) else None
                 # a single sub-config appended to a list becomes one more list item
@@ -867,6 +901,9 @@ class ActionTypeHint(Action):
         class_paths = get_all_subclass_paths(self._typehint, closed_types=False)
         if class_paths:
             extra = ", known subclasses: " + ", ".join(class_paths)
+        aliases = [o for o in self.option_strings if self.is_from_file_option(o)]
+        if aliases:
+            extra += ", read a list of paths from a file or stdin: " + ", ".join(aliases)
         return extra
 
     def completer(self, prefix, **kwargs):
@@ -911,6 +948,50 @@ def is_list_pathlike(typehint) -> bool:
     if typehint_origin in sequence_origin_types and hasattr(typehint, "__args__"):
         return is_pathlike(typehint.__args__[0])
     return False
+
+
+from_file_suffix = ":from"
+
+
+class PathListFile(NamedTuple):
+    """The value of an option or config key with the :from suffix."""
+
+    path: Any
+
+
+def get_path_list_type(typehint):
+    """The type to use for :from, i.e. the type itself or the first subtype of a union that is a list of paths."""
+    typehint = get_unaliased_type(typehint)
+    if get_typehint_origin(typehint) == Union:
+        return next((t for t in map(get_path_list_type, typehint.__args__) if t is not None), None)
+    return typehint if is_list_pathlike(typehint) else None
+
+
+def as_path_list_file(action, value):
+    """Marks a value as given with :from, for nargs that produce a list, each of its items."""
+    if _is_action_value_list(action) and isinstance(value, list):
+        return [PathListFile(v) for v in value]
+    return PathListFile(value)
+
+
+def adapt_path_list_file(val: PathListFile, typehint, prev_val, append: bool, logger) -> Any:
+    """Reads a plain text file that has one path per line, with relative paths being relative to the file."""
+    from ._optionals import _get_config_read_mode
+
+    typehint = get_path_list_type(typehint)
+    paths = []
+    try:
+        path = Path(val.path, mode=_get_config_read_mode())
+        lines = path.read_text().splitlines()
+    except (TypeError, UnicodeDecodeError) as ex:
+        raise_unexpected_value(f"Unable to read the list of paths from {val.path!r}: {ex}", exception=ex)
+    with change_to_path_dir(path):
+        for num, line in enumerate(lines):
+            try:
+                paths.append(adapt_typehints(line, typehint.__args__[0], logger=logger))
+            except ValueError as ex:
+                raise_unexpected_value(f"Invalid path in line {num + 1} of {val.path!r}: {ex}", exception=ex)
+    return adapt_typehints(paths, typehint, prev_val=prev_val, append=append, logger=logger)
 
 
 def is_subclass_container_typehint(typehint, also_closed: bool = False) -> bool:
@@ -1603,10 +1684,12 @@ def adapt_typehints(
             if validating_defaults.get():
                 return val
             with suppress(TypeError):
+                from ._deprecated import deprecation_warning_list_from_file
                 from ._optionals import _get_config_read_mode
 
                 list_path = Path(val, mode=_get_config_read_mode())
                 val = list_path.read_text().splitlines()
+                deprecation_warning_list_from_file()
         if isinstance(val, NestedArg) and subtypehints is not None:
             val = (prev_val[:-1] if isinstance(prev_val, list) else []) + [val]
         elif isinstance(val, Iterable) and not isinstance(val, (list, str)) and type(val) not in mapping_origin_types:
@@ -3099,7 +3182,7 @@ def typehint_metavar(typehint):
         enum = typehint.__args__[0]
         metavar = iter_to_set_str(list(enum.__members__) + ["null"])
     elif is_list_pathlike(typehint):
-        metavar = "'[\"PATH1\",...]' | LIST_OF_PATHS_FILE | -"
+        metavar = "'[\"PATH1\",...]'"
     elif typehint_origin in tuple_set_origin_types or typehint_origin in sequence_origin_types:
         metavar = "[ITEM,...]"
     return metavar

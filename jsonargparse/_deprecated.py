@@ -337,7 +337,8 @@ class ActionPath:
 
 @deprecated("""
     ActionPathList was deprecated in v4.20.0 and will be removed in v5.0.0. Instead
-    use as type ``List[<path_type>]`` with ``sub_configs=True``.
+    use as type ``List[<path_type>]`` and to read the paths from a file add the
+    ``:from`` suffix to the argument, e.g. ``--files:from paths.lst``.
 """)
 class ActionPathList(Action):
     """Action to check and store a list of file paths read from a plain text file or stream."""
@@ -720,6 +721,18 @@ def deprecation_warning_class_path_change_kept_init_args(parser, prev_val, value
         "--option:keep in the command line. To already get the v5.0.0 behavior, give prior_init_args: discard.",
         stacklevel=stacklevel_outside_parsing(),
     )
+
+
+list_from_file_message = (
+    "Giving the path of a file, or '-' for stdin, to read from it the items of a list is deprecated and from v5.0.0 "
+    "it will fail. For a list of paths, add the :from suffix to the option or config key, e.g. --files:from paths.lst, "
+    "with the file having one path per line. Otherwise, give the items of the list directly."
+)
+
+
+def deprecation_warning_list_from_file() -> None:
+    """Warns when a list is read from a file given without the :from suffix. Remove in v5.0.0, where this fails."""
+    deprecation_warning("list_from_file", list_from_file_message, stacklevel=stacklevel_outside_parsing())
 
 
 def flat_init_args(value, prefix: str = "", is_args: bool = True) -> dict:

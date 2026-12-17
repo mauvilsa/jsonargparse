@@ -12,6 +12,26 @@ The semantic versioning only considers the public API as described in
 paths are considered internals and can change in minor and patch releases.
 
 
+v4.55.0 (unreleased)
+--------------------
+
+Added
+^^^^^
+- Types that include a list of paths, e.g. ``list[<path_type>]``, get a
+  ``:from`` suffix to read the paths from a plain text file or stdin, both in
+  the command line and in configs, e.g. ``--files:from paths.lst``, or
+  ``--files+:from`` to append them. Doesn't require ``sub_configs=True`` (`#1058
+  <https://github.com/mauvilsa/jsonargparse/pull/1058>`__).
+
+Deprecated
+^^^^^^^^^^
+- With ``sub_configs=True``, reading the items of a list from a file given
+  without the new ``:from`` suffix, e.g. ``--files paths.lst``. From v5.0.0 it
+  fails. For ``list[<path_type>]`` use ``--files:from paths.lst``, for other
+  list types give the items directly (`#1058
+  <https://github.com/mauvilsa/jsonargparse/pull/1058>`__).
+
+
 v4.54.0 (2026-12-09)
 --------------------
 
