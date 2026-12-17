@@ -612,6 +612,9 @@ So the order of the subtypes matters. For example, for ``Union[str, int]`` the
 command line value ``2`` is parsed as the ``str`` ``"2"``, since any command
 line value is a valid ``str``, whereas for ``Union[int, str]`` it is parsed as
 the ``int`` ``2``.
+Defaults given as a string are parsed the same way, e.g. a default ``"3"``
+becomes ``3`` for ``Union[int, str]``, and ``"null"`` becomes ``None`` for
+``Optional[str]``.
 
 Subtypes are mostly attempted in the order in which they are written. The
 exception are the ones that accept anything, which are moved to the end when the
