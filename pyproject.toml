@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "jsonargparse"
 dynamic = ["version"]
-description = "Minimal effort CLIs derived from type hints and parse from command line, config files and environment variables."
+description = "Minimal-effort configurable Python apps and CLIs from type hints, parsing config files, command line and environment variables"
 authors = [
     {name = "Mauricio Villegas", email = "mauricio@omnius.com"},
 ]
@@ -14,6 +14,28 @@ readme = "README.rst"
 license = "MIT"
 license-files = ["LICENSE.rst"]
 requires-python = ">=3.10"
+
+keywords = [
+    "python",
+    "cli",
+    "command-line",
+    "argparse",
+    "argparse-alternative",
+    "argument-parser",
+    "type-hints",
+    "configuration",
+    "configuration-files",
+    "environment-variables",
+    "dataclasses",
+    "pydantic",
+    "dependency-injection",
+    "json",
+    "yaml",
+    "toml",
+    "jsonnet",
+    "jsonschema",
+    "omegaconf",
+]
 
 classifiers = [
     "Development Status :: 5 - Production/Stable",
@@ -26,7 +48,10 @@ classifiers = [
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
     "Programming Language :: Python :: 3.15",
+    "Environment :: Console",
     "Intended Audience :: Developers",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Typing :: Typed",
     "Operating System :: POSIX :: Linux",
     "Operating System :: MacOS",
     "Operating System :: Microsoft :: Windows",

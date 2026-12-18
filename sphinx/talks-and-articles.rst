@@ -23,10 +23,10 @@ From API client to CLI
 *Series of blog posts by Mauricio Villegas, 2026*
 
 A series that starts from a plain Python class wrapping an HTTP API and, step by
-step, turns it into a command line tool that is installable, configurable and
-tab completable. Not a single argument parser is written along the way, and the
-class stays free of any CLI concern, so it remains equally usable from a
-notebook or a web service.
+step, turns it into a command line tool that is installable, configurable, tab
+completable and extensible. Not a single argument parser is written along the
+way, and the class stays free of any CLI concern, so it remains equally usable
+from a notebook or a web service.
 
 - Example repository: https://github.com/mauvilsa/blog-earthquake-cli
 
@@ -71,6 +71,33 @@ and tcsh, with completions that are aware of subcommands, literal choices, paths
 and nested dataclass fields.
 
 - Post: https://dev.to/mauvilsa/tab-completion-without-writing-a-completion-script-4nab
+
+
+Part 4: Settings from the environment
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+*2026-09-02*
+
+Containers and CI jobs get their settings from environment variables. With
+``default_env`` and ``env_prefix``, every option and even the choice of
+subcommand can be set that way, with the variable names shown in the help and
+the values validated like any other. Also covers the precedence between config
+files, environment variables and command line, and the limits of the approach.
+
+- Post: https://dev.to/mauvilsa/settings-from-the-environment-3kb0
+
+
+Part 5: Swapping implementations from the command line
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+*2026-09-16*
+
+The client gains a cache that it does not build itself, only declares as a
+parameter whose type is a base class. This dependency injection is enough for
+the CLI to let users choose an implementation and set its options, including
+classes of their own that the tool has never seen, without any plug-in system.
+
+- Post: https://dev.to/mauvilsa/swapping-implementations-from-the-command-line-20oh
 
 
 Low effort configurable python: type hints and dependency injection
