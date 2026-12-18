@@ -5,14 +5,14 @@ import inspect
 import logging
 import textwrap
 from collections import defaultdict
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from contextlib import contextmanager, suppress
 from contextvars import ContextVar
 from copy import deepcopy
 from functools import partial, partialmethod
 from importlib import import_module
 from types import MethodType
-from typing import Any, Final, Literal, Union
+from typing import Any, Final, Literal, NamedTuple, Union
 
 from ._common import (
     LoggerProperty,
@@ -1285,68 +1285,98 @@ def is_init_field_attrs(field) -> bool:
     return field.init is not False
 
 
+class FrameworkFields(NamedTuple):
+    fields: Iterable[tuple[str, Any]]
+    get_field_data: Callable
+    get_field_names: Callable
+    is_init_field: Callable
+    strip_annotated: bool
+
+
+def get_pydantic_or_attrs_fields(cls) -> FrameworkFields | None:
+    """Returns the fields of a pydantic model, pydantic dataclass or attrs class, and how to interpret them."""
+    from ._optionals import attrs_support, pydantic_support
+
+    if pydantic_support:
+        pydantic_model = is_pydantic_model(cls)
+        if pydantic_model == 1:
+            return FrameworkFields(
+                cls.__fields__.items(), get_field_data_pydantic1_model, get_field_names_default, lambda _: True, False
+            )
+        if pydantic_model > 1:
+            return FrameworkFields(
+                cls.model_fields.items(),
+                get_field_data_pydantic2_model,
+                get_field_names_pydantic2_model,
+                lambda _: True,
+                False,
+            )
+        if dataclasses.is_dataclass(cls) and hasattr(cls, "__pydantic_fields__"):
+            return FrameworkFields(
+                [(f.name, f) for f in dataclasses.fields(cls)],
+                get_field_data_pydantic2_dataclass,
+                get_field_names_pydantic2_dataclass,
+                is_init_field_pydantic2_dataclass,
+                True,
+            )
+
+    if attrs_support:
+        import attrs
+
+        if attrs.has(cls):
+            return FrameworkFields(
+                [(f.name, f) for f in attrs.fields(cls)],
+                get_field_data_attrs,
+                get_field_names_attrs,
+                is_init_field_attrs,
+                False,
+            )
+
+    return None
+
+
+def get_init_field_names(cls) -> dict[str, str] | None:
+    """Maps the attribute names of the init fields of a pydantic or attrs class to the names its init accepts."""
+    framework = get_pydantic_or_attrs_fields(cls)
+    if framework is None:
+        return None
+    return {
+        name: framework.get_field_names(field, name, cls)[0]
+        for name, field in framework.fields
+        if framework.is_init_field(field)
+    }
+
+
 def get_parameters_from_pydantic_or_attrs(
     function_or_class: Callable | type,
     method_or_property: str | None,
     logger: logging.Logger,
 ) -> ParamList | None:
-    from ._optionals import attrs_support, pydantic_support
-
-    if method_or_property or not (pydantic_support or attrs_support):
+    if method_or_property:
         return None
 
     function_or_class = get_unaliased_type(function_or_class)
-    fields_iterator = get_field_data = None
-    strip_annotated = False
-    get_field_names = get_field_names_default
-    if pydantic_support:
-        pydantic_model = is_pydantic_model(function_or_class)
-        if pydantic_model == 1:
-            fields_iterator = function_or_class.__fields__.items()
-            get_field_data = get_field_data_pydantic1_model
-            is_init_field = lambda _: True
-        elif pydantic_model > 1:
-            fields_iterator = function_or_class.model_fields.items()
-            get_field_data = get_field_data_pydantic2_model
-            get_field_names = get_field_names_pydantic2_model
-            is_init_field = lambda _: True
-        elif dataclasses.is_dataclass(function_or_class) and hasattr(function_or_class, "__pydantic_fields__"):
-            fields_iterator = dataclasses.fields(function_or_class)
-            fields_iterator = {v.name: v for v in fields_iterator}.items()
-            get_field_data = get_field_data_pydantic2_dataclass
-            get_field_names = get_field_names_pydantic2_dataclass
-            is_init_field = is_init_field_pydantic2_dataclass
-            strip_annotated = True
-
-    if not fields_iterator and attrs_support:
-        import attrs
-
-        if attrs.has(function_or_class):
-            fields_iterator = {f.name: f for f in attrs.fields(function_or_class)}.items()
-            get_field_data = get_field_data_attrs
-            get_field_names = get_field_names_attrs
-            is_init_field = is_init_field_attrs
-
-    if not fields_iterator or not get_field_data:
+    framework = get_pydantic_or_attrs_fields(function_or_class)
+    if framework is None or not framework.fields:
         return None
 
     params = []
     field_names = []
     doc_params = parse_docs(function_or_class, None, logger)
-    for name, field in fields_iterator:
-        if is_init_field(field):
+    for name, field in framework.fields:
+        if framework.is_init_field(field):
             params.append(
                 ParamData(
                     name=name,
                     kind=kinds.KEYWORD_ONLY,
                     component=function_or_class,
-                    **get_field_data(field, name, doc_params),
+                    **framework.get_field_data(field, name, doc_params),
                 )
             )
-            field_names.append(get_field_names(field, name, function_or_class))
+            field_names.append(framework.get_field_names(field, name, function_or_class))
     # after the attribute names have been used to resolve the annotations
     evaluate_postponed_annotations(params, function_or_class, None, logger)
-    if strip_annotated:
+    if framework.strip_annotated:
         # like get_type_hints does, after getting the descriptions
         for param in set_annotated_docs(params):
             if is_annotated(param.annotation):

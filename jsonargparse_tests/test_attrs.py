@@ -1,13 +1,13 @@
 from __future__ import annotations
 
-from typing import Final, List
+from typing import Dict, Final, List, Tuple
 from unittest.mock import patch
 
 import pytest
 
 from jsonargparse import ArgumentError, Namespace, set_parsing_settings
 from jsonargparse._optionals import attrs_support
-from jsonargparse_tests.conftest import get_parser_help, skip_if_docstring_parser_unavailable
+from jsonargparse_tests.conftest import get_parser_help, json_or_yaml_load, skip_if_docstring_parser_unavailable
 
 if attrs_support:
     import attrs
@@ -51,6 +51,20 @@ if attrs_support:
     class AttrsAlias:
         p1: int = attrs.field(default=1, alias="why")
         _p2: str = "-"
+
+    @attrs.define
+    class AttrsWithAliasDefault:
+        data: AttrsAlias = attrs.field(factory=lambda: AttrsAlias(why=2, p2="x"))  # type: ignore[call-arg]
+
+    @attrs.frozen
+    class AttrsInner:
+        a: int = 1
+
+    @attrs.frozen
+    class AttrsContainersOfInstances:
+        lst: List[AttrsInner] = attrs.field(factory=lambda: [AttrsInner(2)])  # type: ignore[call-arg]
+        tup: Tuple[AttrsInner, ...] = (AttrsInner(3),)  # type: ignore[call-arg]
+        dct: Dict[str, AttrsInner] = attrs.field(factory=lambda: {"k": AttrsInner(4)})  # type: ignore[call-arg]
 
     @attrs.define
     class AttrsAttrDocsBase:
@@ -133,6 +147,22 @@ class TestAttrs:
         assert cfg.d == Namespace(why=1, p2="x")
         init = parser.instantiate(cfg)
         assert init.d._p2 == "x"
+
+    def test_alias_and_private_attribute_default_instance(self, parser):
+        parser.add_class_arguments(AttrsAlias, "d", default=AttrsAlias(why=3, p2="y"))
+        parser.add_argument("--n", type=AttrsWithAliasDefault)
+        cfg = parser.parse_args([])
+        assert cfg.d == Namespace(why=3, p2="y")
+        assert cfg.n.data == Namespace(why=2, p2="x")
+        init = parser.instantiate(cfg)
+        assert init.n.data == AttrsAlias(2, "x")
+
+    def test_containers_of_instances_in_default_instance(self, parser):
+        parser.add_class_arguments(AttrsContainersOfInstances, "d", default=AttrsContainersOfInstances())
+        cfg = parser.parse_args([])
+        assert cfg.d.tup == (Namespace(a=3),)
+        dump = json_or_yaml_load(parser.dump(cfg))
+        assert dump == {"d": {"lst": [{"a": 2}], "tup": [{"a": 3}], "dct": {"k": {"a": 4}}}}
 
     def test_final_field(self, parser):
         parser.add_class_arguments(AttrsFinal, "d")

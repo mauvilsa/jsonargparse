@@ -343,6 +343,17 @@ Fixed
 - A config with both ``list`` and ``list+`` ignored ``list``, e.g. ``{"list":
   [1], "list+": [2]}`` gave ``[2]`` instead of ``[1, 2]`` (`#1059
   <https://github.com/mauvilsa/jsonargparse/pull/1059>`__).
+- A dataclass instance given as default failed parsing with ``Option '...' is
+  not accepted`` when it has attributes that are not init fields, e.g. a
+  ``flax.linen.Module``, or with a ``TypeError`` when it uses ``slots=True``
+  (`#1062 <https://github.com/mauvilsa/jsonargparse/pull/1062>`__).
+- A pydantic or attrs instance given as default lost, without any error, the
+  values of fields that ``__init__`` accepts under another name, i.e. an
+  ``alias`` or an attrs private ``_name`` field, getting the class defaults
+  instead (`#1062 <https://github.com/mauvilsa/jsonargparse/pull/1062>`__).
+- A dataclass or pydantic instance given as default with a tuple or dict of
+  instances in a field was dumped as ``Unable to serialize instance`` (`#1062
+  <https://github.com/mauvilsa/jsonargparse/pull/1062>`__).
 
 Changed
 ^^^^^^^

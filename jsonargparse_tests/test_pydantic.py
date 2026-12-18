@@ -820,6 +820,19 @@ def test_pydantic_alias_replaces_name(parser, subtests):
 
 
 @skip_if_pydantic_v1
+def test_pydantic_alias_default_instance(parser, subtests):
+    with subtests.test("alias replaces name"):
+        parser.add_class_arguments(AliasOnly, "m", default=AliasOnly(alias_name="abc"))
+        cfg = parser.parse_args([])
+        assert cfg.m == Namespace(alias_name="abc")
+        assert parser.instantiate(cfg).m.attr_name == "abc"
+
+    with subtests.test("alias as additional name"):
+        parser.add_class_arguments(AliasByName, "n", default=AliasByName(alias_name="xyz"))
+        assert parser.parse_args([]).n == Namespace(attr_name="xyz")
+
+
+@skip_if_pydantic_v1
 def test_pydantic_validation_alias(parser, subtests):
     Model = pydantic.create_model(
         "ModelValidationAlias",
@@ -873,6 +886,25 @@ def test_pydantic_dataclass_alias_replaces_name(parser):
     cfg = parser.parse_args(["--d.alias_name=abc"])
     assert cfg.d == Namespace(alias_name="abc")
     assert parser.instantiate(cfg).d.attr_name == "abc"
+
+
+if pydantic_support > 1:
+
+    @pydantic.dataclasses.dataclass
+    class DataAliasOnlyInner:
+        attr_name: str = pydantic.Field("", alias="alias_name")
+
+    @dataclasses.dataclass
+    class DataAliasDefault:
+        data: DataAliasOnlyInner = dataclasses.field(default_factory=lambda: DataAliasOnlyInner(alias_name="abc"))  # type: ignore[call-arg]
+
+
+@skip_if_pydantic_v1
+def test_pydantic_dataclass_alias_default_instance(parser):
+    parser.add_argument("--o", type=DataAliasDefault)
+    cfg = parser.parse_args([])
+    assert cfg.o.data == Namespace(alias_name="abc")
+    assert parser.instantiate(cfg).o.data.attr_name == "abc"
 
 
 @skip_if_pydantic_v1
