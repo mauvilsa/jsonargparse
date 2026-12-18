@@ -27,7 +27,6 @@ from ._instantiation import (
 )
 from ._namespace import Namespace, get_value_and_parent
 from ._optionals import (
-    attrs_support,
     get_doc_short_description,
     get_pydantic_extra_fields,
     is_attrs_class,
@@ -36,6 +35,7 @@ from ._optionals import (
 from ._parameter_resolvers import (
     ParamData,
     get_accepted_kwargs,
+    get_init_field_names,
     get_parameter_origins,
     get_signature_parameters,
     remove_unresolved_kwargs,
@@ -812,15 +812,13 @@ def is_convertible_to_dict(value):
 
 
 def convert_to_dict(value) -> dict:
-    if attrs_support:
-        import attrs
-
-        if attrs.has(type(value)):
-            return attrs.asdict(value)
-
     value_type = type(value)
+    init_field_names = get_init_field_names(value_type)
+    if init_field_names is None:  # a dataclass
+        init_field_names = {f.name: f.name for f in dataclasses.fields(value) if f.init}
+    values = {init_name: getattr(value, name) for name, init_name in init_field_names.items()}
     init_args = {}
-    for name, attr in {**vars(value), **get_pydantic_extra_fields(value)}.items():
+    for name, attr in {**values, **get_pydantic_extra_fields(value)}.items():
         attr_type = type(attr)
         if is_convertible_to_dict(attr_type):
             attr = convert_to_dict(attr)
@@ -829,6 +827,8 @@ def convert_to_dict(value) -> dict:
             for num, item in enumerate(attr):
                 if is_convertible_to_dict(type(item)):
                     attr[num] = convert_to_dict(item)
+        elif attr_type is tuple:
+            attr = tuple(convert_to_dict(i) if is_convertible_to_dict(type(i)) else i for i in attr)
         init_args[name] = attr
 
     if is_subclasses_disabled(value_type):

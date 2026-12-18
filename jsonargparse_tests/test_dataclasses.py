@@ -847,6 +847,63 @@ def test_dataclass_final_and_init_var_fields(parser):
     assert init.d.from_init_var == 3.0
 
 
+class NonDataclassBase:
+    pass
+
+
+@dataclasses.dataclass(frozen=True)
+class ExtraAttributeData(NonDataclassBase):
+    a: int = 1
+
+    def __post_init__(self):
+        object.__setattr__(self, "_cache", {})
+
+
+@dataclasses.dataclass
+class ExtraAttributeDefault:
+    data: ExtraAttributeData = ExtraAttributeData(a=2)
+
+
+def test_dataclass_default_instance_with_non_field_attribute(parser):
+    parser.add_argument("--x", type=ExtraAttributeDefault)
+    cfg = parser.parse_args([])
+    assert cfg.x.data.init_args == Namespace(a=2)
+    cfg = parser.parse_args(["--x.data.a=3"])
+    assert cfg.x.data.init_args == Namespace(a=3)
+    init = parser.instantiate(cfg)
+    assert init.x.data == ExtraAttributeData(a=3)
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class SlotsData:
+    a: int = 1
+
+
+@dataclasses.dataclass
+class SlotsDefault:
+    data: SlotsData = SlotsData(a=2)
+
+
+@dataclasses.dataclass(frozen=True)
+class TupleOfInstances:
+    items: Tuple[SlotsData, ...] = (SlotsData(a=3),)
+
+
+def test_dataclass_default_instance_with_tuple_of_instances(parser):
+    parser.add_class_arguments(TupleOfInstances, "d", default=TupleOfInstances())
+    cfg = parser.parse_args([])
+    assert cfg.d == Namespace(items=(Namespace(a=3),))
+    assert json_or_yaml_load(parser.dump(cfg)) == {"d": {"items": [{"a": 3}]}}
+
+
+def test_dataclass_default_instance_with_slots(parser):
+    parser.add_argument("--x", type=SlotsDefault)
+    cfg = parser.parse_args([])
+    assert cfg.x.data == Namespace(a=2)
+    init = parser.instantiate(cfg)
+    assert init.x.data == SlotsData(a=2)
+
+
 @dataclasses.dataclass
 class UnionData:
     data_a: int = 1
