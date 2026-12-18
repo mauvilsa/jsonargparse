@@ -18,9 +18,9 @@ Configuration:
 
     All marker assignments are declarative. Each category has a consistent structure:
       - classes: List of explicit class names
-      - functions: List of explicit function names
+      - functions: List of explicit method names, qualified as "ClassName.method_name"
       - class_patterns: List of patterns for class names (startswith matching)
-      - function_patterns: List of patterns for function names (startswith matching)
+      - function_patterns: List of qualified patterns for method names (startswith matching)
 
     Tests can appear in multiple categories to receive multiple markers.
 """
@@ -49,31 +49,36 @@ class TestCategories:
     # Category A: Not Supported (intentional deviations from argparse)
     NOT_SUPPORTED: Dict[str, List[str]] = {
         "classes": [
-            "TestParseKnownArgs",  # parse_known_args
-            "TestAddSubparsers",  # subcommands
-            "TestHelpSubparsersOrdering",  # subcommands
-            "TestHelpSubparsersWithHelpOrdering",  # subcommands
             "TestTypeRegistration",  # type functions must be idempotent, get_my_type in test isn't
             "TestTypeUserDefined",  # conflicts with type hints support, class and subclasses
             "TestTypeClassicClass",  # conflicts with type hints support, class and subclasses
-            "TestHelpUsageLongSubparserCommand",  # subcommands
+            "TestSetDefaults",  # defaults only for keys that have an action
+            "TestGetDefault",  # defaults only for keys that have an action
         ],
         "functions": [
-            "test_no_double_type_conversion_of_default",  # only idempotent functions supported
-            "test_multiple_argument_option",  # parse_known_args
-            "test_usage_long_subparser_command",  # subcommands
-            "test_argparse_color",  # subcommands
-            "test_wrong_argument_subparsers_with_suggestions",  # subcommands
-            "test_wrong_argument_subparsers_no_suggestions",  # subcommands
-            "test_backtick_markup_in_subparser",  # subcommands
+            "TestAddSubparsers.test_abbreviation",  # subcommands
+            "TestAddSubparsers.test_alias_invocation",  # subcommands
+            "TestAddSubparsers.test_dest",  # subcommands
+            "TestAddSubparsers.test_parse_args",  # subcommands
+            "TestAddSubparsers.test_parse_args_failures_details",  # subcommands, error message format
+            "TestAddSubparsers.test_parse_args_failures_details_custom_usage",  # subcommands, error message format
+            "TestAddSubparsers.test_parse_known_args",  # parse_known_args
+            "TestAddSubparsers.test_parse_known_args_to_class_namespace",  # parse_known_args
+            "TestAddSubparsers.test_required_subparsers_no_destination_error",  # subcommands
+            "TestParseKnownArgs.test_mixed",  # parse_known_args
+            "TestIntermixedArgs.test_basic",  # parse_known_args
+            "TestTypeFunctionCalledOnDefault.test_no_double_type_conversion_of_default",  # only idempotent functions
+            "TestBooleanOptionalAction.test_deprecated_init_kw",  # deprecated
+            "TestModule.test_deprecated__version__",  # deprecated
+            "TestNargsRemainderBoundaries.test_first_positional_in_subparser",  # 3.15.3+ subcommands
+            "TestNargsRemainderBoundaries.test_empty_positional_ignores_default",  # 3.15.3+ positional default
         ],
         "class_patterns": [
             "TestFileType",  # deprecated
         ],
         "function_patterns": [
-            "test_subparser",  # subcommands
-            "test_help_subparser",  # subcommands
-            "test_deprecated",  # deprecated
+            "TestParentParsers.test_subparser_parents",  # subcommands
+            "TestDoubleDash.test_subparser",  # subcommands
         ],
     }
 
@@ -85,8 +90,8 @@ class TestCategories:
             "TestHelpVariableExpansion",  # positional with default, useless argparse test?
         ],
         "functions": [
-            "test_all_exports_everything_but_modules",  # Export checking
-            "test_misc",  # TestActionsReturned::test_misc assert action.type fails
+            "TestImportStar.test_all_exports_everything_but_modules",  # Export checking
+            "TestActionsReturned.test_misc",  # assert action.type fails
         ],
         "class_patterns": [],
         "function_patterns": [],
@@ -96,34 +101,31 @@ class TestCategories:
     # Tests that currently fail but might indicate compatibility issues to address
     INVESTIGATE: Dict[str, List[str]] = {
         "classes": [
-            "TestOptionalsActionAppendConstWithDefault",
-            "TestPositionalsActionAppend",
-            "TestParserDefaultSuppress",
-            "TestParserDefault42",
-            "TestSetDefaults",
-            "TestGetDefault",
             "TestArgumentTypeError",  # argparse prints '%(prog)s: error: %(message)s\n', jsonargparse skips prog
-            "TestIntermixedArgs",  # uses parse_known_args
-            "TestIntermixedMessageContentError",  # all required in error message, intermixed difference
             "TestHelpMetavarTypeFormatter",  # FIX! ActionTypeHint metavar as positional obtained action.type.__name__
-            "TestPositionalsActionExtend",  # _ExtendAction
-            "TestOptionalsNargsOptional",  # Sig('-z', nargs='?', type=int, const='42', default='84', choices=[1, 2])
-            "TestPositionalsNargsZeroOrMoreDefault",  # Sig('foo', nargs='*', default='bar', choices=['a', 'b'])
-            "TestPositionalsNargsOptionalDefault",  # Sig('foo', nargs='?', default=42, choices=['a', 'b'])
-            "TestPositionalsNargsOptionalConvertedDefault",  # nargs='?', type=int, default='42', choices=[1, 2])
-            "TestNegativeNumber",  # FIX! numbers with "_"
+            "TestPositionalsNargsZeroOrMoreDefault",  # 3.14+ default='bar' not among choices=['a', 'b']
             "TestGroupConstructor",  # FIX! deprecated add_argument_group prefix_chars
         ],
         "functions": [
-            "test_unrecognized_intermixed_args",  # uses parse_known_args
-            "test_required_args_n_with_metavar",  # FIX! metavar shown in missing required
-            "test_required_args_one_or_more_with_metavar",  # FIX! metavar shown in missing required
-            "test_required_args_with_metavar",  # FIX! metavar shown in missing required
-            "test_modified_invalid_action",  # raise ArgumentError/AssertionError instead of TypeError/ArgumentError
-            "test_help_with_format_specifiers",  # FIX! %(type)s expands to None, ActionTypeHint sets action.type=None
+            "TestExitOnError.test_required_args_n_with_metavar",  # FIX! metavar shown in missing required
+            "TestExitOnError.test_required_args_one_or_more_with_metavar",  # FIX! metavar shown in missing required
+            "TestExitOnError.test_required_args_with_metavar",  # FIX! metavar shown in missing required
+            "TestInvalidAction.test_modified_invalid_action",  # raise ArgumentError/AssertionError instead of TypeError
+            "TestColorized.test_help_with_format_specifiers",  # FIX! %(type)s expands to None, action.type=None
+            "TestNargsRemainderBoundaries.test_type_conversion_without_choices_validation",  # FIX! REMAINDER type
         ],
         "class_patterns": [],
-        "function_patterns": [],
+        "function_patterns": [
+            "TestOptionalsActionAppendConstWithDefault.test_successes",
+            "TestPositionalsActionAppend.test_failures",
+            "TestParserDefaultSuppress.test_successes",  # 3.10-3.11
+            "TestParserDefault42.test_successes",  # version action gets argument_default
+            "TestPositionalsActionExtend.test_failures",  # 3.13+ _ExtendAction
+            "TestOptionalsNargsOptional.test_successes",  # 3.14+ default='84' not among choices=[1, 2]
+            "TestPositionalsNargsOptionalDefault.test_successes",  # 3.14+ default=42 not among choices=['a', 'b']
+            "TestPositionalsNargsOptionalConvertedDefault.test_successes",  # 3.14+ default='42' not among choices
+            "TestNegativeNumber.test_successes",  # 3.14+ FIX! numbers with "_"
+        ],
     }
 
     @classmethod
@@ -152,8 +154,8 @@ class TestCategories:
         return len(markers) > 0, markers
 
     @classmethod
-    def should_mark_function(cls, name: str) -> tuple[bool, list[tuple[str, str]]]:
-        """Check if a function should be marked and return (should_mark, [(category, marker_name), ...])."""
+    def methods_to_mark(cls, class_name: str) -> list[tuple[str, str, list[str], list[str]]]:
+        """Get the methods of a class to mark as [(category, marker_name, names, prefixes), ...]."""
         markers = []
 
         # Check each category
@@ -164,24 +166,23 @@ class TestCategories:
         ]
 
         for category_name, category_data, marker in categories:
-            # Check explicit function names
-            if name in category_data.get("functions", []):
-                markers.append((f"{category_name}:explicit", marker))
+            # Function entries are qualified, i.e. "ClassName.method_name"
+            names, prefixes = [
+                [entry.split(".", 1)[1] for entry in category_data.get(key, []) if entry.split(".")[0] == class_name]
+                for key in ["functions", "function_patterns"]
+            ]
+            if names or prefixes:
+                markers.append((category_name, marker, names, prefixes))
 
-            # Check function patterns (startswith matching)
-            for pattern in category_data.get("function_patterns", []):
-                if name.startswith(pattern):
-                    markers.append((f"{category_name}:{pattern}_pattern", marker))
-                    break  # Only match once per category
-
-        return len(markers) > 0, markers
+        return markers
 
 
 # Import replacement code to inject at the top of the test file
 IMPORT_REPLACEMENT = """
 import pytest
 import argparse as _argparse
-import jsonargparse as argparse
+import jsonargparse
+import jsonargparse._core
 
 # Use argparse classes for formatters and other utilities that jsonargparse doesn't override
 for attr in [
@@ -201,21 +202,45 @@ for attr in [
     "ZERO_OR_MORE",
 ]:
     if hasattr(_argparse, attr):
-        setattr(argparse, attr, getattr(_argparse, attr))
+        setattr(jsonargparse, attr, getattr(_argparse, attr))
 
 # Abbreviated options are accepted by argparse, but by default not by jsonargparse
-argparse.set_parsing_settings(allow_abbrev=True)
+jsonargparse.set_parsing_settings(allow_abbrev=True)
 
 # Shorthand pytest markers for categorizing compatibility differences
 not_supported = pytest.mark.not_supported(reason="Intentional deviation from argparse")
 implementation_specific = pytest.mark.implementation_specific(reason="Tests argparse internals")
 investigate = pytest.mark.investigate(reason="Potential compatibility issue")
 
-# Custom ArgumentParser class that uses argparse.HelpFormatter by default
-class ArgumentParser(argparse.ArgumentParser):
+# Class decorator to mark methods, including the ones added by a metaclass, by name or name prefix
+def mark_methods(marker, names, prefixes):
+    def decorator(cls):
+        for name, value in list(vars(cls).items()):
+            if callable(value) and (name in names or name.startswith(tuple(prefixes))):
+                setattr(cls, name, marker(value))
+        return cls
+    return decorator
+
+class ActionsContainer(jsonargparse._core.ActionsContainer):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.register("action", "parsers", _argparse._SubParsersAction)
+
+class ArgumentGroup(ActionsContainer, jsonargparse._core.ArgumentGroup):
+    pass
+
+class ArgumentParser(jsonargparse.ArgumentParser):
+    parse_known_args = _argparse.ArgumentParser.parse_known_args
+    add_subparsers = _argparse.ArgumentParser.add_subparsers
+
     def __init__(self, *args, formatter_class=_argparse.HelpFormatter, **kwargs):
         super().__init__(*args, formatter_class=formatter_class, **kwargs)
+        self.register("action", "parsers", _argparse._SubParsersAction)
 
+jsonargparse._core.ActionsContainer = ActionsContainer
+jsonargparse._core.ArgumentGroup = ArgumentGroup
+
+argparse = jsonargparse
 argparse.ArgumentParser = ArgumentParser
 """
 
@@ -294,23 +319,20 @@ class ArgparseTestTransformer(ast.NodeTransformer):
             for category, marker_name in markers:
                 self.add_marker_decorator(node, marker_name)
 
+        # Mark methods with a class decorator, since some are added at runtime by a metaclass
+        for category, marker_name, names, prefixes in TestCategories.methods_to_mark(node.name):
+            self.marked_functions += len(names) + len(prefixes)
+            for name in names + [f"{prefix}*" for prefix in prefixes]:
+                self.marked_tests[category].append(f"function {node.name}.{name}")
+            decorator = ast.parse(f"mark_methods({marker_name}, {names!r}, {prefixes!r})", mode="eval").body
+            node.decorator_list.append(decorator)
+
         # Continue visiting child nodes
         return self.generic_visit(node)
 
     def visit_FunctionDef(self, node: ast.FunctionDef) -> Any:
-        """Visit function definitions and add markers based on configuration."""
+        """Count function definitions for reporting."""
         self.total_functions += 1
-        should_mark, markers = TestCategories.should_mark_function(node.name)
-
-        if should_mark:
-            self.marked_functions += 1
-            # Collect all markers for reporting
-            for category, marker_name in markers:
-                self.marked_tests[category].append(f"function {node.name}")
-            # Apply all marker decorators
-            for category, marker_name in markers:
-                self.add_marker_decorator(node, marker_name)
-
         return node
 
     def visit_If(self, node: ast.If) -> Any:
