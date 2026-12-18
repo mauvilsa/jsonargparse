@@ -3908,6 +3908,15 @@ config files. Ignoring unrecognized arguments would make errors, such as a typo
 in a config file, harder to notice. For this reason ``parse_known_args`` is
 intentionally not supported.
 
+Default values
+--------------
+
+In argparse, ``set_defaults`` accepts keys that don't correspond to any
+argument, and ``get_default`` returns ``None`` for unknown keys. In
+jsonargparse, defaults are validated against the type of their argument, and
+for the same reason as above, typos should not go unnoticed. Thus, both methods
+raise a ``KeyError`` for keys that have no argument.
+
 Abbreviated options
 -------------------
 
