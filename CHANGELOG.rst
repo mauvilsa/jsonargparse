@@ -351,8 +351,8 @@ Fixed
   values of fields that ``__init__`` accepts under another name, i.e. an
   ``alias`` or an attrs private ``_name`` field, getting the class defaults
   instead (`#1062 <https://github.com/mauvilsa/jsonargparse/pull/1062>`__).
-- A dataclass or pydantic instance given as default with a tuple of instances
-  in a field was dumped as ``Unable to serialize instance`` (`#1062
+- A dataclass or pydantic instance given as default with a tuple or dict of
+  instances in a field was dumped as ``Unable to serialize instance`` (`#1062
   <https://github.com/mauvilsa/jsonargparse/pull/1062>`__).
 
 Changed

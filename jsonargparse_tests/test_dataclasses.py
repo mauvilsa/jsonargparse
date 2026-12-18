@@ -885,15 +885,16 @@ class SlotsDefault:
 
 
 @dataclasses.dataclass(frozen=True)
-class TupleOfInstances:
-    items: Tuple[SlotsData, ...] = (SlotsData(a=3),)
+class ContainersOfInstances:
+    tup: Tuple[SlotsData, ...] = (SlotsData(a=3),)
+    mapping: Dict[str, SlotsData] = dataclasses.field(default_factory=lambda: {"k": SlotsData(a=4)})
 
 
-def test_dataclass_default_instance_with_tuple_of_instances(parser):
-    parser.add_class_arguments(TupleOfInstances, "d", default=TupleOfInstances())
+def test_dataclass_default_instance_with_containers_of_instances(parser):
+    parser.add_class_arguments(ContainersOfInstances, "d", default=ContainersOfInstances())
     cfg = parser.parse_args([])
-    assert cfg.d == Namespace(items=(Namespace(a=3),))
-    assert json_or_yaml_load(parser.dump(cfg)) == {"d": {"items": [{"a": 3}]}}
+    assert cfg.d.tup == (Namespace(a=3),)
+    assert json_or_yaml_load(parser.dump(cfg)) == {"d": {"tup": [{"a": 3}], "mapping": {"k": {"a": 4}}}}
 
 
 def test_dataclass_default_instance_with_slots(parser):

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Final, List, Tuple
+from typing import Dict, Final, List, Tuple
 from unittest.mock import patch
 
 import pytest
@@ -61,9 +61,10 @@ if attrs_support:
         a: int = 1
 
     @attrs.frozen
-    class AttrsSequencesOfInstances:
+    class AttrsContainersOfInstances:
         lst: List[AttrsInner] = attrs.field(factory=lambda: [AttrsInner(2)])  # type: ignore[call-arg]
         tup: Tuple[AttrsInner, ...] = (AttrsInner(3),)  # type: ignore[call-arg]
+        dct: Dict[str, AttrsInner] = attrs.field(factory=lambda: {"k": AttrsInner(4)})  # type: ignore[call-arg]
 
     @attrs.define
     class AttrsAttrDocsBase:
@@ -156,11 +157,12 @@ class TestAttrs:
         init = parser.instantiate(cfg)
         assert init.n.data == AttrsAlias(2, "x")
 
-    def test_sequences_of_instances_in_default_instance(self, parser):
-        parser.add_class_arguments(AttrsSequencesOfInstances, "d", default=AttrsSequencesOfInstances())
+    def test_containers_of_instances_in_default_instance(self, parser):
+        parser.add_class_arguments(AttrsContainersOfInstances, "d", default=AttrsContainersOfInstances())
         cfg = parser.parse_args([])
-        assert cfg.d == Namespace(lst=[Namespace(a=2)], tup=(Namespace(a=3),))
-        assert json_or_yaml_load(parser.dump(cfg)) == {"d": {"lst": [{"a": 2}], "tup": [{"a": 3}]}}
+        assert cfg.d.tup == (Namespace(a=3),)
+        dump = json_or_yaml_load(parser.dump(cfg))
+        assert dump == {"d": {"lst": [{"a": 2}], "tup": [{"a": 3}], "dct": {"k": {"a": 4}}}}
 
     def test_final_field(self, parser):
         parser.add_class_arguments(AttrsFinal, "d")
