@@ -15,17 +15,19 @@ jsonargparse
 
 Docs: https://jsonargparse.readthedocs.io/ | Source: https://github.com/mauvilsa/jsonargparse/
 
-``jsonargparse`` is a library for creating command-line interfaces (CLIs) and
-making Python apps easily configurable. It is a well-maintained project with
-frequent releases, adhering to high standards of development: semantic
+``jsonargparse`` turns type-hinted functions and classes into configurable
+Python apps and command-line interfaces (CLIs), with values parsed from config
+files, command line and environment variables. It is a well-maintained project
+with frequent releases, adhering to high standards of development: semantic
 versioning, deprecation periods, changelog, automated testing, and full test
 coverage.
 
-Although ``jsonargparse`` might not be widely recognized yet, it already boasts
-a `substantial user base
-<https://github.com/mauvilsa/jsonargparse/network/dependents>`__. Most notably,
-it serves as the framework behind pytorch-lightning's `LightningCLI
-<https://lightning.ai/docs/pytorch/stable/cli/lightning_cli.html>`__.
+`Thousands of repositories
+<https://github.com/mauvilsa/jsonargparse/network/dependents>`__ depend on
+``jsonargparse``. Most notably, it is the framework behind PyTorch Lightning's
+`LightningCLI
+<https://lightning.ai/docs/pytorch/stable/cli/lightning_cli.html>`__. See `Used
+by`_ for more examples, from backup tools to cosmology.
 
 The documentation is a reference that describes each feature in isolation, which
 is not always the best way to learn. If you would rather see the *why* behind
@@ -79,8 +81,46 @@ Features
 --------
 
 ``jsonargparse`` is user-friendly and encourages the development of **clean,
-high-quality code**. It encompasses numerous powerful features, some unique to
-``jsonargparse``, while also combining advantages found in similar packages:
+high-quality code**. The features that most set it apart are:
+
+- **Non-intrusive:** works with existing code as is, without special base
+  classes, decorators or parsing-specific type hints, see `Design principles`_.
+
+- **Dependency injection:** support types that expect a class instance and
+  callables that return a class instance.
+
+- **Keyword arguments introspection:** resolving of parameters used via
+  ``**kwargs``.
+
+- **Argument linking:** directing parsed values to multiple parameters,
+  preventing unnecessary interpolation in configs.
+
+Other notable features include:
+
+- **Extensive type hint support:** nested types (union, optional), containers
+  (list, dict, etc.), protocols, user-defined generics, restricted types (regex,
+  numbers), paths, URLs, types from stubs (``*.pyi``), future annotations (PEP
+  `563 <https://peps.python.org/pep-0563/>`__), and backports (PEP `604
+  <https://peps.python.org/pep-0604>`__).
+
+- **Structured configs:** parse config files with more understandable non-flat
+  hierarchies.
+
+- **Config file formats:** `json <https://www.json.org/>`__, `yaml
+  <https://yaml.org/>`__, `toml <https://toml.io/>`__, `jsonnet
+  <https://jsonnet.org/>`__ and extensible to more formats.
+
+- **Relative paths:** within config files and parsing of config paths referenced
+  inside other configs.
+
+- **Variable interpolation:** powered by `OmegaConf
+  <https://omegaconf.readthedocs.io/en/latest/usage.html#variable-interpolation>`__.
+
+- **Tab completion:** powered by `shtab
+  <https://pypi.org/project/shtab/>`__ or `argcomplete
+  <https://pypi.org/project/argcomplete/>`__.
+
+It also combines advantages found in similar packages:
 
 - **Automatic** creation of CLIs, like `Fire
   <https://pypi.org/project/fire/>`__, `Typer
@@ -109,61 +149,27 @@ high-quality code**. It encompasses numerous powerful features, some unique to
   <https://pypi.org/project/tyro/>`__.
 
 
-Other notable features include:
-
-- **Extensive type hint support:** nested types (union, optional), containers
-  (list, dict, etc.), protocols, user-defined generics, restricted types (regex,
-  numbers), paths, URLs, types from stubs (``*.pyi``), future annotations (PEP
-  `563 <https://peps.python.org/pep-0563/>`__), and backports (PEP `604
-  <https://peps.python.org/pep-0604>`__).
-
-- **Keyword arguments introspection:** resolving of parameters used via
-  ``**kwargs``.
-
-- **Dependency injection:** support types that expect a class instance and
-  callables that return a class instance.
-
-- **Structured configs:** parse config files with more understandable non-flat
-  hierarchies.
-
-- **Config file formats:** `json <https://www.json.org/>`__, `yaml
-  <https://yaml.org/>`__, `toml <https://toml.io/>`__, `jsonnet
-  <https://jsonnet.org/>`__ and extensible to more formats.
-
-- **Relative paths:** within config files and parsing of config paths referenced
-  inside other configs.
-
-- **Argument linking:** directing parsed values to multiple parameters,
-  preventing unnecessary interpolation in configs.
-
-- **Variable interpolation:** powered by `OmegaConf
-  <https://omegaconf.readthedocs.io/en/latest/usage.html#variable-interpolation>`__.
-
-- **Tab completion:** powered by `shtab
-  <https://pypi.org/project/shtab/>`__ or `argcomplete
-  <https://pypi.org/project/argcomplete/>`__.
-
-
 Design principles
 -----------------
 
 - **Non-intrusive/decoupled:**
 
-  There is no requirement for unrelated modifications throughout a codebase,
-  maintaining the `separation of concerns principle
+  Making code configurable should not require unrelated modifications
+  throughout a codebase, maintaining the `separation of concerns principle
   <https://en.wikipedia.org/wiki/Separation_of_concerns>`__. In simpler terms,
-  changes should make sense even without the CLI. No need to inherit from a
-  special class, add decorators, or use CLI-specific type hints.
+  the code should make sense even without jsonargparse. No need to inherit from
+  a special class, add decorators, or use parsing-specific type hints.
 
 - **Minimal boilerplate:**
 
   A recommended practice is to write code with function/class parameters having
   meaningful names, accurate type hints, and descriptive docstrings. Reuse these
-  wherever they appear to automatically generate the CLI, following the `don't
-  repeat yourself principle
+  wherever they appear to automatically derive the configuration options, be it
+  from config files, environment variables or command line, following the
+  `don't repeat yourself principle
   <https://en.wikipedia.org/wiki/Don%27t_repeat_yourself>`__. A notable
-  advantage is that when parameters are added or types changed, the CLI will
-  remain synchronized, avoiding the need to update the CLI's implementation.
+  advantage is that when parameters are added or types changed, the options
+  remain synchronized, without the need to update any parsing code.
 
 - **Dependency injection:**
 
@@ -172,6 +178,69 @@ Design principles
   <https://en.wikipedia.org/wiki/Dependency_injection>`__, is a sound design
   pattern for developing loosely coupled and highly configurable software. Such
   type hints should be supported with minimal restrictions.
+
+
+Used by
+-------
+
+A selection of projects that use ``jsonargparse``, across many domains:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 25 25 50
+
+   * - Project
+     - Domain
+     - Usage
+   * - `PyTorch Lightning <https://github.com/Lightning-AI/pytorch-lightning>`__
+     - Deep learning framework
+     - Framework behind `LightningCLI
+       <https://lightning.ai/docs/pytorch/stable/cli/lightning_cli.html>`__
+   * - `BorgBackup <https://github.com/borgbackup/borg>`__
+     - Backup and storage
+     - Command-line parsing of the ``borg`` CLI (Borg 2)
+   * - `LitGPT <https://github.com/Lightning-AI/litgpt>`__
+     - Large language models
+     - CLI for pretraining, fine-tuning and serving LLMs
+   * - `RF-DETR <https://github.com/roboflow/rf-detr>`__
+     - Computer vision (object detection)
+     - Training CLI
+   * - `Data-Juicer <https://github.com/datajuicer/data-juicer>`__
+     - Data processing for foundation models
+     - Configuration system of processing recipes
+   * - `ClearML <https://github.com/clearml/clearml>`__
+     - MLOps platform
+     - Automatic capture and override of ``jsonargparse`` arguments
+   * - `Piper <https://github.com/OHF-Voice/piper1-gpl>`__
+     - Speech synthesis
+     - Training CLI
+   * - `Anomalib <https://github.com/open-edge-platform/anomalib>`__
+     - Computer vision (anomaly detection)
+     - CLI and configuration
+   * - `TorchGeo <https://github.com/torchgeo/torchgeo>`__
+     - Geospatial deep learning
+     - Training CLI via LightningCLI
+   * - `COMET <https://github.com/Unbabel/COMET>`__
+     - Machine translation evaluation
+     - ``comet-score`` and related CLIs
+   * - `netbox-agent <https://github.com/Solvik/netbox-agent>`__
+     - IT infrastructure / DCIM
+     - Configuration from command line, config file and environment
+   * - `pyscf-ipu <https://github.com/graphcore-research/pyscf-ipu>`__
+     - Quantum chemistry
+     - CLI of the nanoDFT density functional theory solver
+   * - `OntoWeaver <https://github.com/oncodash/ontoweaver>`__
+     - Knowledge graphs
+     - ``ontoweave`` command-line tool
+   * - `gnssir-rt <https://github.com/purnelldj/gnssir-rt>`__
+     - Geoscience / sea-level monitoring
+     - CLI for GNSS interferometric reflectometry processing
+   * - `dbus2mqtt <https://github.com/jwnmulder/dbus2mqtt>`__
+     - Home automation
+     - Configuration of the D-Bus to MQTT bridge
+   * - `Smokescreen <https://github.com/LSSTDESC/Smokescreen>`__
+     - Cosmology (Rubin Observatory LSST DESC)
+     - CLI and config for data-vector blinding
 
 
 .. _installation:
@@ -199,11 +268,11 @@ syntax:
 
 .. code-block:: bash
 
-    pip install "jsonargparse[signatures,urls]"  # Enable signatures and URLs features
+    pip install "jsonargparse[docstrings,yaml]"  # Enable docstrings and YAML features
     pip install "jsonargparse[all]"              # Enable all optional features
 
 To install the latest development version, use the following command:
 
 .. code-block:: bash
 
-    pip install "jsonargparse[signatures] @ https://github.com/mauvilsa/jsonargparse/zipball/main"
+    pip install "jsonargparse[yaml] @ https://github.com/mauvilsa/jsonargparse/archive/refs/heads/main.zip"
