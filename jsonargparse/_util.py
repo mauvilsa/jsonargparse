@@ -109,7 +109,7 @@ def select_config_key(cfg: dict, selector: str) -> dict:
             raise ConfigKeyNotFoundError(f'Key "{selector}" not found in the config')
         value = value[key]
     if not isinstance(value, dict):
-        raise TypeError(f'Expected a mapping at key "{selector}". Got value: {value}')
+        raise TypeError(f'Expected a mapping at key "{selector}", but got a value of type {type(value).__name__}')
     return value
 
 
@@ -283,7 +283,10 @@ def _load_included(path_str: str) -> tuple[Any, Path]:
         except get_loader_exceptions() as ex:
             raise TypeError(f'Problems parsing config included from "{path_str}": {ex}') from ex
         if not isinstance(value, dict):
-            raise TypeError(f'Expected config included from "{path_str}" to be a mapping. Got value: {value}')
+            raise TypeError(
+                f'Expected config included from "{path_str}" to be a mapping, but got a value of type '
+                f"{type(value).__name__}"
+            )
         value.pop(config_schema_key, None)  # only meant for editors, also when included into a plain dict
         return resolve_config_includes(value), path
 
@@ -316,8 +319,12 @@ def parse_value_or_config(value: Any, enable_path: bool = True, simple_types: bo
             pass
         else:
             with load_config_path_context(cfg_path), cfg_path.relative_path_context():
-                value = load_config_value(cfg_path.read_text(), cfg_path, simple_types=simple_types)
-                value = resolve_config_includes(value)
+                loaded = load_config_value(cfg_path.read_text(), cfg_path, simple_types=simple_types)
+            if isinstance(loaded, (dict, list)):
+                with load_config_path_context(cfg_path), cfg_path.relative_path_context():
+                    value = resolve_config_includes(loaded)
+            else:  # e.g. a plain text file, which is not a config, so its content is never the value
+                cfg_path = None
     if type(value) is str and value.strip() != "":
         parsed_val = load_value(value, simple_types=simple_types)
         if type(parsed_val) is not str:

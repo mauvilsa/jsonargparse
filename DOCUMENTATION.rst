@@ -877,7 +877,9 @@ Relative paths in the file are relative to its location. The special string
     cfg = parser.parse_args(["--list:from", "-"])  # List of paths from stdin
 
 In config files the suffix is added to the key, i.e. ``list:from: paths.lst``.
-To append the paths in the file to the current list, use ``--list+:from``.
+To append the paths in the file to the current list, use ``--list+:from``. For
+untrusted configs, consider disabling ``:from``, see
+:ref:`files-read-by-values`.
 
 Without ``nargs``, the argument expects a single value. So giving several paths
 directly on the command line requires the JSON array syntax, i.e. ``--list
@@ -1387,7 +1389,7 @@ each config file is loaded in the format given by its extension: ``.json``,
 not config files, and dumping use the mode after the prefix. That mode is also
 used when it can load the detected format, e.g. ``extension_or_omegaconf`` loads
 YAML files with omegaconf. Files with extension ``.jsonnet`` or ``.libsonnet``
-are only accepted with ``extension_or_jsonnet``, see :ref:`untrusted-configs`.
+are only accepted with ``extension_or_jsonnet``, see :ref:`security`.
 
 The :py:attr:`.ArgumentParser.default_config_files` property holds patterns of
 config files to search for, e.g.
@@ -2376,7 +2378,7 @@ would also accept subclasses of ``MyClass``, and the config would be:
     code receiving it decides whether to instantiate it. Set
     ``instantiate_subclass_spec_in_any=True`` in :func:`.set_parsing_settings`
     to have ``instantiate`` build the class, though this is discouraged, since
-    it means that a config can instantiate any class, which is a security risk.
+    it means that a config can instantiate any class, see :ref:`security`.
 
     A value that looks like a subclass spec, i.e. has a ``class_path``, but
     can't be parsed as one, e.g. because the class fails to import, is by
@@ -2428,122 +2430,6 @@ With ``subclasses=True`` the instantiator also applies to subclasses of
 applied by links, are in :func:`.add_instantiator`, which registers an
 instantiator globally, for all calls. Prefer the ``instantiators`` parameter,
 since a global one affects code of other libraries that use jsonargparse.
-
-
-.. _untrusted-configs:
-
-Untrusted configs
------------------
-
-Resolving a ``class_path`` imports the named module and instantiates the named
-class with the given ``init_args``, so a config decides what code runs. When the
-configs come from a trusted source, this is not a concern. When they don't, e.g.
-a config uploaded by a user of a service, an import path denylist limits what a
-config can reach.
-
-Import paths that come from a value, i.e. a ``class_path``, a ``Callable``, a
-``type[...]`` or a ``types.ModuleType`` given in a config file, the command line
-or an environment variable, are checked against a denylist before the import
-happens. Paths that come from code, e.g. type annotations and defaults, are
-never checked. jsonargparse denies a set of paths by default, mostly standard
-library modules that give arbitrary code execution, e.g. ``os``, ``subprocess``,
-``pickle`` and ``importlib``. Two settings adjust the list:
-
-.. testsetup:: import_paths
-
-    saved_import_path_settings = dict(_common.parsing_settings)
-
-.. testcode:: import_paths
-
-    from jsonargparse import set_parsing_settings
-
-    set_parsing_settings(
-        import_path_denylist=["mypackage._internal"],
-        import_path_allowlist=["functools.partial"],
-    )
-
-An entry denies or allows a dot import path and everything under it, so ``os``
-also denies ``os.system``, and denied classes are left out of the known
-subclasses shown in help, errors and completions. The most specific entry
-decides, which is why ``functools.partial`` above is allowed even though
-``functools`` is denied by default. An entry given in both lists is allowed, so
-naming a default entry in ``import_path_allowlist`` is how to stop denying it.
-The one exception is ``jsonargparse`` itself, which is denied by default and not
-accepted in ``import_path_allowlist``, since a value that names it would be able
-to call :func:`.set_parsing_settings` and thus change the policy that is
-checking it.
-
-An object is denied by where it is defined, not only by the path used to reach
-it. Modules commonly import others, e.g. ``import os``, so without this
-``some.module.os.system`` would give the same object as the denied
-``os.system``. This check happens once the object is resolved, so it prevents
-its use, not its import. The defining path is
-``f"{obj.__module__}.{obj.__qualname__}"`` for classes and functions, e.g.
-``_io.StringIO`` for ``io.StringIO``, and ``obj.__name__`` for modules, e.g.
-``posixpath`` for ``os.path``, and errors name it. It is normally under the
-top-level package, so prefer entries for packages over entries for modules that
-re-export, e.g. denying ``mypackage.tools`` doesn't deny the ``mypackage._impl``
-that defines its objects. An object without a defining path is denied by the
-callable it reaches, i.e. the bound function for a ``functools.partial`` or
-``partialmethod`` and the class for an instance, e.g. ``builtins.help`` is an
-instance of ``_sitebuiltins._Helper``.
-
-Entries given are added to the ones denied by default, they don't replace them.
-For configs that are entirely untrusted, prefer denying everything and allowing
-only what the application expects. The ``*`` entry is only accepted in
-``import_path_denylist``:
-
-.. testcode:: import_paths
-
-    set_parsing_settings(
-        import_path_denylist=["*"],
-        import_path_allowlist=["mypackage.tools"],
-    )
-
-.. testcleanup:: import_paths
-
-    _common.parsing_settings.clear()
-    _common.parsing_settings.update(saved_import_path_settings)
-
-The denylist is not the only thing that limits what a config can reach. Type
-hints do as well, since a ``class_path`` is only accepted where the annotation
-allows one, and must name a subclass of the annotated type. The exceptions are
-``Any`` and ``object``, which accept a subclass spec of any class, see
-:ref:`sub-classes`. By default ``instantiate_subclass_spec_in_any`` is
-``False``, so these values are kept as given, nothing is instantiated and the
-code that receives the dict decides what to do with it. Unless
-``validate_subclass_spec_in_any=True``, nothing is imported either, so with both
-settings ``False`` an untrusted config can't trigger imports through these
-types. When validating, the denylist still applies.
-
-A YAML alias, e.g. ``*name``, repeats a value, so aliases of aliases can make a
-config of a few hundred bytes expand to millions of values. Loading fails if
-aliases add more values than the ``yaml_alias_max_values`` setting, by default
-10,000.
-
-.. note::
-
-    A denylist is a mitigation, not a sandbox. A large enough set of installed
-    dependencies is likely to contain something that reaches a denied capability
-    without naming a denied path, e.g. a class that runs a command given to it.
-    Only ``*`` plus a narrow allowlist gives a bound on what a config can
-    import.
-
-.. note::
-
-    The ``omegaconf`` parser modes, see :ref:`omegaconf-interpolation`, give a
-    config access to OmegaConf's resolvers, which the import path denylist does
-    not check. The built-in ``oc.env`` resolver reads environment variables, so
-    a value of ``${oc.env:AWS_SECRET_ACCESS_KEY}`` puts that variable's value
-    into the config, and the resolvers that the application registers are
-    equally reachable. Avoid these parser modes for untrusted configs.
-
-.. note::
-
-    Jsonnet is a programming language, see :ref:`jsonnet-files`. A config can
-    read any local file, e.g. with ``importstr``, and a few bytes are enough to
-    exhaust CPU and memory. Avoid the ``jsonnet`` and ``extension_or_jsonnet``
-    parser modes and :class:`.ActionJsonnet` for untrusted configs.
 
 
 .. _sub-config-files:
@@ -3962,6 +3848,181 @@ central to jsonargparse, so it does not work the same way as in argparse. The
 recommended alternative is to implement a custom type, see :ref:`custom-types`.
 
 
+.. _security:
+
+.. _untrusted-configs:
+
+Security
+========
+
+jsonargparse assumes that the code is trusted, i.e. type hints, defaults and how
+parsers are set up, but not necessarily the values given to parsers, which come
+from config files, the command line and environment variables. When all values
+come from a trusted source, nothing here is a concern. When they don't, e.g. a
+config uploaded by a user of a service, this section describes what a value can
+make jsonargparse do, and how to limit it. To report a vulnerability, see the
+`security policy <https://github.com/mauvilsa/jsonargparse/security/policy>`__.
+
+
+.. _import-paths:
+
+Import paths
+------------
+
+Resolving a ``class_path`` imports the named module and instantiates the named
+class with the given ``init_args``, so a value decides what code runs. An import
+path denylist limits what values can reach.
+
+Import paths that come from a value, i.e. a ``class_path``, a ``Callable``, a
+``type[...]`` or a ``types.ModuleType`` given in a config file, the command line
+or an environment variable, are checked against a denylist before the import
+happens. Paths that come from code, e.g. type annotations and defaults, are
+never checked. jsonargparse denies a set of paths by default, mostly standard
+library modules that give arbitrary code execution, e.g. ``os``, ``subprocess``,
+``pickle`` and ``importlib``. Two settings adjust the list:
+
+.. testsetup:: import_paths
+
+    saved_import_path_settings = dict(_common.parsing_settings)
+
+.. testcode:: import_paths
+
+    from jsonargparse import set_parsing_settings
+
+    set_parsing_settings(
+        import_path_denylist=["mypackage._internal"],
+        import_path_allowlist=["functools.partial"],
+    )
+
+An entry denies or allows a dot import path and everything under it, so ``os``
+also denies ``os.system``, and denied classes are left out of the known
+subclasses shown in help, errors and completions. The most specific entry
+decides, which is why ``functools.partial`` above is allowed even though
+``functools`` is denied by default. An entry given in both lists is allowed, so
+naming a default entry in ``import_path_allowlist`` is how to stop denying it.
+The one exception is ``jsonargparse`` itself, which is denied by default and not
+accepted in ``import_path_allowlist``, since a value that names it would be able
+to call :func:`.set_parsing_settings` and thus change the policy that is
+checking it.
+
+An object is denied by where it is defined, not only by the path used to reach
+it. Modules commonly import others, e.g. ``import os``, so without this
+``some.module.os.system`` would give the same object as the denied
+``os.system``. This check happens once the object is resolved, so it prevents
+its use, not its import. The defining path is
+``f"{obj.__module__}.{obj.__qualname__}"`` for classes and functions, e.g.
+``_io.StringIO`` for ``io.StringIO``, and ``obj.__name__`` for modules, e.g.
+``posixpath`` for ``os.path``, and errors name it. It is normally under the
+top-level package, so prefer entries for packages over entries for modules that
+re-export, e.g. denying ``mypackage.tools`` doesn't deny the ``mypackage._impl``
+that defines its objects. An object without a defining path is denied by the
+callable it reaches, i.e. the bound function for a ``functools.partial`` or
+``partialmethod`` and the class for an instance, e.g. ``builtins.help`` is an
+instance of ``_sitebuiltins._Helper``.
+
+Entries given are added to the ones denied by default, they don't replace them.
+For configs that are entirely untrusted, prefer denying everything and allowing
+only what the application expects. The ``*`` entry is only accepted in
+``import_path_denylist``:
+
+.. testcode:: import_paths
+
+    set_parsing_settings(
+        import_path_denylist=["*"],
+        import_path_allowlist=["mypackage.tools"],
+    )
+
+.. testcleanup:: import_paths
+
+    _common.parsing_settings.clear()
+    _common.parsing_settings.update(saved_import_path_settings)
+
+The denylist is not the only thing that limits what a config can reach. Type
+hints do as well, since a ``class_path`` is only accepted where the annotation
+allows one, and must name a subclass of the annotated type. The exceptions are
+``Any`` and ``object``, which accept a subclass spec of any class, see
+:ref:`sub-classes`. By default ``instantiate_subclass_spec_in_any`` is
+``False``, so these values are kept as given, nothing is instantiated and the
+code that receives the dict decides what to do with it. Unless
+``validate_subclass_spec_in_any=True``, nothing is imported either, so with both
+settings ``False`` an untrusted config can't trigger imports through these
+types. When validating, the denylist still applies.
+
+.. note::
+
+    A denylist is a mitigation, not a sandbox. A large enough set of installed
+    dependencies is likely to contain something that reaches a denied capability
+    without naming a denied path, e.g. a class that runs a command given to it.
+    Only ``*`` plus a narrow allowlist gives a bound on what a config can
+    import.
+
+
+.. _files-read-by-values:
+
+Files read by values
+--------------------
+
+Some values name files that jsonargparse reads, and these can be any file the
+process can read, since paths are not confined to a directory. Their content can
+then become part of the parsed values or appear in errors, see
+:ref:`errors-and-logs`:
+
+- A path given to an ``action="config"`` argument, also as a key in a config,
+  see :ref:`configuration-files`.
+- A sub-config path, see :ref:`sub-config-files`. A file that loads as a mapping
+  or list becomes the value, e.g. any JSON or YAML mapping for a ``dict`` type.
+- The ``:from`` suffix of ``list[<path_type>]`` arguments, see
+  :ref:`parsing-paths`. Each line of any text file becomes a path, so for path
+  types that don't require the file to exist, the content becomes the value.
+  Disable it with ``paths_from_file_enabled=False`` in
+  :func:`.set_parsing_settings`.
+- ``__include__`` keys, URLs and fsspec file systems, which are disabled by
+  default, see :ref:`including-configs` and :ref:`parsing-urls`.
+- Jsonnet imports, e.g. ``importstr``, see :ref:`config-formats-security`.
+
+
+.. _errors-and-logs:
+
+Errors and logs
+---------------
+
+Errors are meant to point at what went wrong, so they show the invalid values,
+key names and the line of the file they come from, also from files that a value
+named, see :ref:`files-read-by-values`. So don't show errors unfiltered to
+whoever gave untrusted values. Instead, create parsers with
+``exit_on_error=False``, catch :class:`.ArgumentError`, log it for the operators
+and respond with a generic message.
+
+Debug logs include the raw input given to parsers, secrets included, so never
+enable them in production systems. Note that whoever sets the environment of a
+program can enable them with ``JSONARGPARSE_DEBUG``, see :ref:`logging`, and the
+parsing of environment variables with ``JSONARGPARSE_DEFAULT_ENV``, see
+:ref:`environment-variables`.
+
+
+.. _config-formats-security:
+
+Config formats
+--------------
+
+A YAML alias, e.g. ``*name``, repeats a value, and since aliases can repeat
+other aliases, a small config could expand to a huge number of values. To
+prevent this, loading fails when aliases add more values than the
+``yaml_alias_max_values`` setting, by default 10,000.
+
+The ``omegaconf`` parser modes, see :ref:`omegaconf-interpolation`, give a
+config access to OmegaConf's resolvers, which the import path denylist does not
+check. For example, the built-in ``oc.env`` resolver reads environment
+variables, so ``${oc.env:AWS_SECRET_ACCESS_KEY}`` puts that variable's value
+into the config. The resolvers that the application registers are equally
+reachable. Avoid these parser modes for untrusted configs.
+
+Jsonnet is a programming language, see :ref:`jsonnet-files`. A config can read
+any local file, e.g. with ``importstr``, and a few bytes are enough to exhaust
+CPU and memory. Avoid the ``jsonnet`` and ``extension_or_jsonnet`` parser modes
+and :class:`.ActionJsonnet` for untrusted configs.
+
+
 .. _logging:
 
 Troubleshooting and logging
@@ -3973,7 +4034,8 @@ root of the problem. Setting the ``JSONARGPARSE_DEBUG`` environment variable to
 ``true`` changes this, without touching the source code: an
 :class:`.ArgumentError` is raised, the full stack trace is printed and parsers
 without a logger log at debug level. Debug logs can include the raw input given
-to parsers, secrets included, so only enable them for troubleshooting.
+to parsers, secrets included, so only enable them for troubleshooting, see
+:ref:`errors-and-logs`.
 
 The parsers log some basic events, though this is disabled by default. To enable
 it, set the ``logger`` argument when creating an :class:`.ArgumentParser`. The

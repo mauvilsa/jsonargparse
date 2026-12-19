@@ -470,6 +470,21 @@ def test_parse_path_simple_errors(parser, tmp_cwd, config):
         parser.parse_path(path)
 
 
+def test_parse_path_not_a_mapping_error_without_content(parser, tmp_cwd, subtests):
+    parser.add_argument("--cfg", action="config")
+    Path("plain.txt").write_text('"secret text"\n')  # a string both in JSON and YAML
+    for name, parse in [
+        ("parse_path", lambda: parser.parse_path("plain.txt")),
+        ("config key", lambda: parser.parse_object({"cfg": "plain.txt"})),
+    ]:
+        with subtests.test(name):
+            with pytest.raises(ArgumentError) as ctx:
+                parse()
+            ctx.match("Expected config to be a mapping, but got a value of type str")
+            ctx.match("Source: config file plain.txt")
+            assert "secret" not in str(ctx.value)
+
+
 def test_parse_path_defaults(parser, tmp_cwd):
     parser.add_argument("--op1", type=int, default=1)
     parser.add_argument("--op2", type=float, default=2.3)
@@ -479,6 +494,18 @@ def test_parse_path_defaults(parser, tmp_cwd):
     assert parser.parse_path(path, defaults=False) == Namespace(op1=2)
     path.write_text('{"op2": 4.5}')
     assert parser.parse_path(path, defaults=False) == Namespace(op2=4.5)
+
+
+def test_parse_path_debug_log_without_content(logger, tmp_cwd):
+    parser = ArgumentParser(exit_on_error=False, logger=logger)
+    parser.add_argument("--op", type=str)
+    Path("config.json").write_text('{"op": "secret"}')
+    with capture_logs(logger) as logs:
+        parser.parse_path("config.json")
+        parser.parse_string('{"op": "given"}')
+    assert "Parsed configuration from path: config.json" in logs.getvalue()
+    assert "secret" not in logs.getvalue()
+    assert f'Parsed {parser.parser_mode} string: {{"op": "given"}}' in logs.getvalue()
 
 
 @skip_if_not_posix

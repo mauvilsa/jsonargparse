@@ -354,6 +354,14 @@ Fixed
 - A dataclass or pydantic instance given as default with a tuple or dict of
   instances in a field was dumped as ``Unable to serialize instance`` (`#1062
   <https://github.com/mauvilsa/jsonargparse/pull/1062>`__).
+- A value given to a type that accepts sub-configs and strings, e.g.
+  ``Union[MyClass, str]``, became the content of the file it named when this
+  was a plain text file, instead of keeping the path (`#1064
+  <https://github.com/mauvilsa/jsonargparse/pull/1064>`__).
+- Errors about a config that is not a mapping, e.g. a plain text file named by
+  a config, showed the content of the file, and debug logs included the full
+  content of each config file parsed (`#1064
+  <https://github.com/mauvilsa/jsonargparse/pull/1064>`__).
 
 Changed
 ^^^^^^^
@@ -492,10 +500,13 @@ Changed
   install, e.g. ``pip install "jsonargparse[urls]"`` (`#1057
   <https://github.com/mauvilsa/jsonargparse/pull/1057>`__).
 - ``list[<path_type>]`` with ``sub_configs=True`` no longer reads the paths from
-  a file given without the new ``:from`` suffix, e.g. ``--files paths.lst`` is
-  now ``--files:from paths.lst``. Neither are the lines of a text file read as
-  the items of other list types, see :ref:`migrate-v5` (`#1059
-  <https://github.com/mauvilsa/jsonargparse/pull/1059>`__).
+  a file given without the ``:from`` suffix, e.g. ``--files paths.lst`` is now
+  ``--files:from paths.lst``. Neither are the lines of a text file read as the
+  items of other list types, see :ref:`migrate-v5`. The new
+  ``paths_from_file_enabled`` parsing setting disables ``:from``, e.g. for
+  untrusted configs, see :ref:`security` (`#1059
+  <https://github.com/mauvilsa/jsonargparse/pull/1059>`__, `#1064
+  <https://github.com/mauvilsa/jsonargparse/pull/1064>`__).
 
 Removed
 ^^^^^^^

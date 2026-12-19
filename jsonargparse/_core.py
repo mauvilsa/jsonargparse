@@ -849,7 +849,8 @@ class ArgumentParser(ActionsContainer, argparse.ArgumentParser):
         except (TypeError, KeyError) as ex:
             self.error(str(ex), ex)
 
-        self._logger.debug("Parsed %s string: %s", self.parser_mode, content)
+        if source.origin is None:  # content of files is not logged, parse_path logs the path
+            self._logger.debug("Parsed %s string: %s", self.parser_mode, content)
         return parsed_cfg
 
     def _load_config_parser_mode(
@@ -877,7 +878,7 @@ class ArgumentParser(ActionsContainer, argparse.ArgumentParser):
         except get_loader_exceptions() as ex:
             raise TypeError(f"Problems parsing config:\n{indent_text(str(ex))}") from ex
         if not isinstance(cfg_dict, dict):
-            raise TypeError(f"Unexpected config: {content}")
+            raise TypeError(f"Expected config to be a mapping, but got a value of type {type(cfg_dict).__name__}")
         if selector is not None:
             cfg_dict = select_config_key(cfg_dict, selector)
         return self._apply_actions(resolve_config_includes(cfg_dict), prev_cfg=prev_cfg)
