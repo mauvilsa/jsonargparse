@@ -83,7 +83,8 @@ def test_selector_missing_key_error(config_parser, tmp_cwd):
 def test_selector_not_a_mapping_error(config_parser, tmp_cwd):
     write("package.json", {"myapp": [1, 2]})
     error = get_error(config_parser, ["--config=package.json#myapp"])
-    assert 'Expected a mapping at key "myapp". Got value: [1, 2]' in error
+    assert 'Expected a mapping at key "myapp", but got a value of type list' in error
+    assert "[1, 2]" not in error
 
 
 def test_selector_file_name_with_hash(config_parser, tmp_cwd):

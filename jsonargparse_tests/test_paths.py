@@ -1412,6 +1412,37 @@ def test_list_path_from_file_errors(parser, path_lists, subtests):
         ctx.match("Unable to read the list of paths from 1: Expected path to be a string")
 
 
+def test_list_path_from_file_disabled(parser, path_lists, parsing_settings_patch, subtests):
+    (path_lists / "config.json").write_text('{"files:from": "files.lst"}')
+    parser.add_argument("--cfg", action="config")
+    parser.add_argument("--files", type=List[Path_fr], sub_configs=True)
+    set_parsing_settings(paths_from_file_enabled=False)
+    disabled = "Reading a list of paths from a file with :from is disabled"
+
+    for args in [["--files:from=subdir/files.lst"], ["--files+:from=subdir/files.lst"], ["--cfg=subdir/config.json"]]:
+        with subtests.test(args[0]):
+            with pytest.raises(ArgumentError) as ctx:
+                parser.parse_args(args)
+            ctx.match(disabled)
+            assert "file1" not in str(ctx.value)
+
+    with subtests.test("object"):
+        with pytest.raises(ArgumentError, match=disabled):
+            parser.parse_object({"files:from": str(path_lists / "files.lst")})
+
+    with subtests.test("help"):
+        assert ":from" not in get_parser_help(parser)
+
+    with subtests.test("no suggestion"):
+        with pytest.raises(ArgumentError) as ctx:
+            parser.parse_args(["--files=subdir/files.lst"])
+        assert ":from" not in str(ctx.value)
+
+    with subtests.test("enabled again"):
+        set_parsing_settings(paths_from_file_enabled=True)
+        assert_paths(parser.parse_args(["--files:from=subdir/files.lst"]).files, path_lists, ["file1", "file2"])
+
+
 @pytest.mark.parametrize(
     "list_type",
     [

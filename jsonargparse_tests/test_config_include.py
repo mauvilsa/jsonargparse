@@ -500,7 +500,8 @@ def test_include_content_not_a_mapping(config_parser, tmp_cwd):
     write("main.json", {"__include__": "base.json"})
     with pytest.raises(ArgumentError) as ctx:
         config_parser.parse_args(["--config=main.json"])
-    ctx.match('Expected config included from "base.json" to be a mapping')
+    ctx.match('Expected config included from "base.json" to be a mapping, but got a value of type list')
+    assert "[1, 2]" not in str(ctx.value)
 
 
 def test_include_loop_detected(config_parser, tmp_cwd):

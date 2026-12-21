@@ -3563,6 +3563,18 @@ def test_subclass_sub_config_path_invalid_class_path(parser, tmp_cwd):
     ctx.match("No module named 'not_subclass'")
 
 
+def test_subclass_sub_config_path_plain_text_file(parser, tmp_cwd):
+    parser.add_argument("--cls", type=Union[Calendar, str], sub_configs=True)
+    parser.add_argument("--num", type=int, sub_configs=True)
+    Path("plain.txt").write_text("secret text\n")
+    cfg = parser.parse_args(["--cls=plain.txt"])
+    assert cfg.cls == "plain.txt"
+    with pytest.raises(ArgumentError) as ctx:
+        parser.parse_args(["--num=plain.txt"])
+    ctx.match("Got value: plain.txt")
+    assert "secret" not in str(ctx.value)
+
+
 class ErrorIndentation1:
     def __init__(self, val: Optional[Union[int, dict]] = None):
         pass  # pragma: no cover

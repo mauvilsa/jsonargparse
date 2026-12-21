@@ -714,6 +714,10 @@ class ActionTypeHint(Action):
             and opt_str[: -len(from_file_suffix)] in self.option_strings
         )
 
+    def supports_from_file(self) -> bool:
+        """Whether the type is a list of paths and reading it from a file with :from is enabled."""
+        return bool(get_path_list_type(self._typehint)) and get_parsing_setting("paths_from_file_enabled")
+
     def serialize(self, value, dump_kwargs=None):
         sub_add_kwargs = getattr(self, "sub_add_kwargs", {})
         with dump_kwargs_context(dump_kwargs):
@@ -893,7 +897,7 @@ class ActionTypeHint(Action):
 
     def _get_from_file_suggestion(self, value) -> str:
         """Text to add to an error when a file is given to a list of paths without the :from suffix."""
-        if not isinstance(value, str) or not get_path_list_type(self._typehint):
+        if not isinstance(value, str) or not self.supports_from_file():
             return ""
         from ._optionals import _get_config_read_mode
 
@@ -945,7 +949,7 @@ class ActionTypeHint(Action):
         if aliases:
             extra += ", keep or discard prior init_args: " + ", ".join(aliases)
         aliases = [o for o in self.option_strings if self.is_from_file_option(o)]
-        if aliases:
+        if aliases and self.supports_from_file():
             extra += ", read a list of paths from a file or stdin: " + ", ".join(aliases)
         return extra
 
@@ -1049,6 +1053,11 @@ def adapt_path_list_file(val: PathListFile, typehint, prev_val, append: bool, lo
     """Reads a plain text file that has one path per line, with relative paths being relative to the file."""
     from ._optionals import _get_config_read_mode
 
+    if not get_parsing_setting("paths_from_file_enabled"):
+        raise_unexpected_value(
+            "Reading a list of paths from a file with :from is disabled, see paths_from_file_enabled in "
+            "set_parsing_settings"
+        )
     typehint = get_path_list_type(typehint)
     paths = []
     try:

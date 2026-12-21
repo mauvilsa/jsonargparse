@@ -291,6 +291,7 @@ parsing_settings: dict = {
     "stubs_resolver_allow_py_files": False,
     "omegaconf_absolute_to_relative_paths": False,
     "config_include_enabled": False,
+    "paths_from_file_enabled": True,
     "parse_attribute_doc_comments": False,
     "unset_sentinel": None,
     "yaml_alias_max_values": 10_000,
@@ -386,6 +387,7 @@ def set_parsing_settings(
     stubs_resolver_allow_py_files: bool | None = None,
     omegaconf_absolute_to_relative_paths: bool | None = None,
     config_include_enabled: bool | None = None,
+    paths_from_file_enabled: bool | None = None,
     unset_sentinel: bool | None = None,
     subclasses_disabled: list[type | Callable[[type], bool]] | None = None,
     subclasses_enabled: list[type | str] | None = None,
@@ -455,6 +457,10 @@ def set_parsing_settings(
             The ``jsonschema`` completion type then accepts the key and requires
             no keys in configs, since these can be partial. Default is
             ``False``.
+        paths_from_file_enabled: Whether the ``:from`` suffix can read a list
+            of paths from a file or stdin, see :ref:`parsing-paths`. Default is
+            ``True``. Disable it when a file named by an untrusted config could
+            expose content, see :ref:`security`.
         unset_sentinel: If ``True``, arguments without a default get the
             :obj:`.Unset` sentinel instead of ``None``, which distinguishes a
             ``None`` given explicitly from a value not given at all. Default is
@@ -503,6 +509,7 @@ def set_parsing_settings(
         "stubs_resolver_allow_py_files": stubs_resolver_allow_py_files,
         "omegaconf_absolute_to_relative_paths": omegaconf_absolute_to_relative_paths,
         "config_include_enabled": config_include_enabled,
+        "paths_from_file_enabled": paths_from_file_enabled,
         "parse_attribute_doc_comments": parse_attribute_doc_comments,
     }
     for name, value in bool_settings.items():

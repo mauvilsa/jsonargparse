@@ -357,6 +357,14 @@ def test_set_parse_attribute_doc_comments_failure():
         set_parsing_settings(parse_attribute_doc_comments="invalid")
 
 
+# paths_from_file_enabled
+
+
+def test_set_paths_from_file_enabled_failure():
+    with pytest.raises(ValueError, match="paths_from_file_enabled must be a boolean"):
+        set_parsing_settings(paths_from_file_enabled="invalid")
+
+
 # yaml_alias_max_values
 
 
