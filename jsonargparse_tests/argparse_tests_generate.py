@@ -67,6 +67,9 @@ class TestCategories:
             "test_wrong_argument_subparsers_with_suggestions",  # subcommands
             "test_wrong_argument_subparsers_no_suggestions",  # subcommands
             "test_backtick_markup_in_subparser",  # subcommands
+            "test_optional_attached_value",  # parse_known_args
+            "test_first_positional_in_subparser",  # 3.14.11+ subcommands
+            "test_empty_positional_ignores_default",  # 3.14.11+ positional default
         ],
         "class_patterns": [
             "TestFileType",  # deprecated
@@ -122,6 +125,7 @@ class TestCategories:
             "test_required_args_with_metavar",  # FIX! metavar shown in missing required
             "test_modified_invalid_action",  # raise ArgumentError/AssertionError instead of TypeError/ArgumentError
             "test_help_with_format_specifiers",  # FIX! %(type)s expands to None, ActionTypeHint sets action.type=None
+            "test_type_conversion_without_choices_validation",  # FIX! REMAINDER type
         ],
         "class_patterns": [],
         "function_patterns": [],
