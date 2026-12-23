@@ -2959,6 +2959,50 @@ def test_mapping_proxy_type(parser):
     assert parser.dump(cfg, format="json_compact") == '{"mapping":{"x":1}}'
 
 
+def test_mapping_proxy_type_unsubscripted_default(parser):
+    parser.add_argument("--mapping", type=MappingProxyType, default=MappingProxyType({"x": 1}))
+    assert "--mapping.help" not in get_parser_help(parser)
+    cfg = parser.parse_args([])
+    assert isinstance(cfg.mapping, MappingProxyType)
+    assert cfg.mapping == {"x": 1}
+    assert parser.dump(cfg, format="json_compact") == '{"mapping":{"x":1}}'
+
+
+def test_mapping_proxy_type_subscripted(parser):
+    parser.add_argument("--mapping", type=MappingProxyType[str, int], default=MappingProxyType({"a": 1}))
+    assert "(type: mappingproxy[str, int], default: {'a': 1})" in get_parser_help(parser)
+    cfg = parser.parse_args(["--mapping.b=2"])
+    assert isinstance(cfg.mapping, MappingProxyType)
+    assert cfg.mapping == {"a": 1, "b": 2}
+    assert parser.dump(cfg, format="json_compact") == '{"mapping":{"a":1,"b":2}}'
+    with pytest.raises(ArgumentError, match="Expected type: int"):
+        parser.parse_args(['--mapping={"a":"x"}'])
+    with pytest.raises(ArgumentError, match=r"Expected type: mappingproxy\[str, int\]"):
+        parser.parse_args(["--mapping=3"])
+
+
+def test_mapping_proxy_type_subscripted_in_union(parser):
+    parser.add_argument("--mapping", type=Optional[MappingProxyType[str, int]])
+    cfg = parser.parse_args(['--mapping={"a":1}'])
+    assert isinstance(cfg.mapping, MappingProxyType)
+    assert cfg.mapping == {"a": 1}
+    assert parser.parse_args(["--mapping=null"]).mapping is None
+
+
+class WithMappingProxy:
+    def __init__(self, mapping: MappingProxyType[str, int] = MappingProxyType({"a": 1})):
+        self.mapping = mapping
+
+
+def test_mapping_proxy_type_subscripted_signature_parameter(parser):
+    parser.add_class_arguments(WithMappingProxy, "c")
+    init = parser.instantiate(parser.parse_args(['--c.mapping={"b":2}']))
+    assert isinstance(init.c.mapping, MappingProxyType)
+    assert init.c.mapping == {"b": 2}
+    with pytest.raises(ArgumentError, match="Expected type: int"):
+        parser.parse_args(['--c.mapping={"b":"x"}'])
+
+
 def test_mapping_default_mapping_proxy_type(parser):
     mapping_proxy = MappingProxyType({"x": 1})
     parser.add_argument("--mapping", type=Mapping[str, int], default=mapping_proxy)
