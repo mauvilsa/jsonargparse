@@ -229,6 +229,17 @@ def test_float_inf_and_nan(parser):
         parser.parse_args(["--num=--inf"])
 
 
+@parser_modes
+def test_float_inf_in_union_and_as_str_default(parser):
+    parser.add_argument("--first", type=Union[float, str], default="inf")
+    parser.add_argument("--last", type=Union[str, float])
+    parser.add_argument("--num", type=float, default="inf")
+    assert parser.parse_args(["--first=inf"]).first == math.inf
+    assert parser.parse_args(["--last=inf"]).last == "inf"
+    assert parser.parse_args([]).num == math.inf
+    assert parser.get_defaults().num == math.inf
+
+
 @pytest.mark.parametrize("parser", ["json"], indirect=True)
 @pytest.mark.parametrize(["typehint", "value"], [(bool, "yes"), (int, "0x10"), (int, "1_000")])
 def test_basic_types_json_mode_rejects_yaml_values(parser, typehint, value):
