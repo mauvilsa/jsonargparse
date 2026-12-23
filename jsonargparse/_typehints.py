@@ -1739,6 +1739,8 @@ def adapt_typehints(
     elif typehint in leaf_types:
         if isinstance(val, str) and typehint is not str:
             val = load_basic_type_value(val)
+        if typehint is float and isinstance(val, str) and re.fullmatch(r"(?ai)\s*[+-]?(inf|infinity|nan)\s*", val):
+            val = float(val)  # as argparse type=float, though not a YAML or JSON number
         if typehint is float and isinstance(val, int) and not isinstance(val, bool):
             val = float(val)
         if not isinstance(val, typehint) or (typehint in (int, float) and isinstance(val, bool)):

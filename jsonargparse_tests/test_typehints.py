@@ -3,6 +3,7 @@ from __future__ import annotations
 import calendar
 import importlib.util
 import json
+import math
 import os
 import pickle
 import random
@@ -213,6 +214,19 @@ def test_float_implicit_leading_zero(parser):
     parser.add_argument("--num", type=float)
     assert parser.parse_args(["--num=.5"]).num == 0.5
     assert parser.parse_args(["--num=-.5"]).num == -0.5
+
+
+@parser_modes
+def test_float_inf_and_nan(parser):
+    parser.add_argument("--num", type=float)
+    assert parser.parse_args(["--num=inf"]).num == math.inf
+    assert parser.parse_args(["--num=-inf"]).num == -math.inf
+    assert math.isnan(parser.parse_args(["--num=nan"]).num)
+    assert parser.parse_args(["--num=Infinity"]).num == math.inf
+    parser.add_argument("--opt", type=Optional[float])
+    assert parser.parse_args(["--opt=inf"]).opt == math.inf
+    with pytest.raises(ArgumentError, match="Expected type: float. Got value: --inf"):
+        parser.parse_args(["--num=--inf"])
 
 
 @pytest.mark.parametrize("parser", ["json"], indirect=True)
