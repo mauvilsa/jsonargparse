@@ -688,3 +688,25 @@ def test_extension_or_mode_invalid():
         ArgumentParser(parser_mode="extension_or_invalid")
     with pytest.raises(ValueError, match="accepted values for parser_mode"):
         ArgumentParser(parser_mode="extension_or_extension_or_json")
+
+
+@pytest.mark.parametrize(
+    ["mode", "extension", "content"],
+    [
+        ("yaml", ".yaml", "foo: bar\n"),
+        ("json", ".json", '{"foo": "bar"}'),
+        ("toml", ".toml", 'foo = "bar"\n'),
+    ],
+)
+def test_config_file_with_utf8_bom(tmp_cwd, mode, extension, content):
+    if mode == "yaml" and not pyyaml_available:
+        pytest.skip("PyYAML package is required")
+    if mode == "toml" and not toml_load_available:
+        pytest.skip("toml package is required")
+    config_path = Path("config" + extension)
+    config_path.write_bytes(b"\xef\xbb\xbf" + content.encode())
+    parser = ArgumentParser(exit_on_error=False, parser_mode=mode)
+    parser.add_argument("--config", action="config")
+    parser.add_argument("--foo")
+    cfg = parser.parse_args([f"--config={config_path}"])
+    assert cfg.foo == "bar"

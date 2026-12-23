@@ -66,6 +66,14 @@ def config_parser() -> ArgumentParser:
     return parser
 
 
+def test_config_file_with_utf8_bom_in_include(config_parser, tmp_cwd):
+    pathlib.Path("base.json").write_bytes(b'\xef\xbb\xbf{"a": 1}')
+    write("main.json", {"__include__": "base.json", "b": 2})
+    cfg = config_parser.parse_args(["--config=main.json"])
+    assert cfg.a == 1
+    assert cfg.b == 2
+
+
 def write(path: str, data) -> None:
     file = pathlib.Path(path)
     file.parent.mkdir(parents=True, exist_ok=True)
