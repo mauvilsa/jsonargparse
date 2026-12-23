@@ -384,7 +384,7 @@ def _find_position(source, cache: dict) -> tuple[int, int, str] | None:
     if source.key is None or get_config_mode(source.origin, source.mode) not in line_number_modes:
         return None
     if id(source.origin) not in cache:  # each config file is read only once
-        content = source.origin.read_text()
+        content = source.origin.read_text().removeprefix("\ufeff")  # as for loading, see load_config_value
         cache[id(source.origin)] = (_get_config_key_positions(content), content.splitlines())
     positions, lines = cache[id(source.origin)]
     key = f"{source.selector}.{source.key}" if source.selector else source.key

@@ -949,6 +949,14 @@ def test_error_line_number(yaml_parser, tmp_cwd):
 
 
 @skip_if_no_pyyaml
+def test_error_line_of_config_file_with_utf8_bom(yaml_parser, tmp_cwd):
+    yaml_parser.add_argument("--val", type=int, default=0)
+    Path("cfg.json").write_bytes(b'\xef\xbb\xbf{"val": "abc"}')
+    expected = 'Source: config file cfg.json:1\n    1 | {"val": "abc"}'
+    assert get_error(yaml_parser, ["--config=cfg.json"]).endswith(expected)
+
+
+@skip_if_no_pyyaml
 def test_error_line_of_single_line_json_is_shortened(yaml_parser, tmp_cwd):
     config = {f"a{num}": num for num in range(20)} | {"val": "abc"} | {f"b{num}": num for num in range(20)}
     for key in config:

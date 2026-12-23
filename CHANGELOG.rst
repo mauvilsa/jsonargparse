@@ -362,6 +362,9 @@ Fixed
   a config, showed the content of the file, and debug logs included the full
   content of each config file parsed (`#1064
   <https://github.com/mauvilsa/jsonargparse/pull/1064>`__).
+- Config files saved as UTF-8 with a byte order mark, as some Windows editors
+  do, failed to parse with ``parser_mode`` ``"json"`` or ``"toml"`` (`#1066
+  <https://github.com/mauvilsa/jsonargparse/pull/1066>`__).
 
 Changed
 ^^^^^^^
