@@ -367,6 +367,10 @@ Fixed
   unsupported in e.g. ``Optional``, and in signatures accepted any value.
   Without subscript, a ``MappingProxyType`` instance as default was rejected
   (`#1065 <https://github.com/mauvilsa/jsonargparse/pull/1065>`__).
+- Options with type ``float`` rejected ``inf``, ``infinity`` and ``nan``, which
+  argparse accepts. As a consequence, ``Union[float, str]`` now gives a float
+  for these values (`#1067
+  <https://github.com/mauvilsa/jsonargparse/pull/1067>`__).
 
 Changed
 ^^^^^^^
