@@ -699,6 +699,8 @@ def test_extension_or_mode_invalid():
     ],
 )
 def test_config_file_with_utf8_bom(tmp_cwd, mode, extension, content):
+    if mode == "yaml" and not pyyaml_available:
+        pytest.skip("PyYAML package is required")
     if mode == "toml" and not toml_load_available:
         pytest.skip("toml package is required")
     config_path = Path("config" + extension)
