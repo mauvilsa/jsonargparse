@@ -362,6 +362,11 @@ Fixed
   a config, showed the content of the file, and debug logs included the full
   content of each config file parsed (`#1064
   <https://github.com/mauvilsa/jsonargparse/pull/1064>`__).
+- A subscripted ``MappingProxyType``, e.g. ``MappingProxyType[str, int]``, gave
+  the unparsed string as value when used as an argument type, was rejected as
+  unsupported in e.g. ``Optional``, and in signatures accepted any value.
+  Without subscript, a ``MappingProxyType`` instance as default was rejected
+  (`#1065 <https://github.com/mauvilsa/jsonargparse/pull/1065>`__).
 
 Changed
 ^^^^^^^
