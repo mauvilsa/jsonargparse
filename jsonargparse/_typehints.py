@@ -203,6 +203,7 @@ root_types = {
     MutableMapping,
     abc.Mapping,
     abc.MutableMapping,
+    MappingProxyType,
     OrderedDict,
     Counter,
     ChainMap,
