@@ -381,6 +381,9 @@ def load_config_value(content: str, file_path: Any, **kwargs):
         ConfigLoadError: If the content fails to load, or for a Jsonnet file in an ``extension_or_*`` mode other
             than ``extension_or_jsonnet``.
     """
+    # A UTF-8 BOM is not part of the config content: editors on Windows add one, and the YAML loader skips it while
+    # the JSON and TOML loaders reject it, so drop it here for every mode.
+    content = content.removeprefix("\ufeff")
     parser_mode = get_parser_mode()
     extension = get_config_extension(file_path)
     if is_extension_mode(parser_mode) and base_parser_mode(parser_mode) != "jsonnet":
