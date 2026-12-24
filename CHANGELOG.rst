@@ -370,6 +370,9 @@ Fixed
 - Config files saved as UTF-8 with a byte order mark, as some Windows editors
   do, failed to parse with ``parser_mode`` ``"json"`` or ``"toml"`` (`#1066
   <https://github.com/mauvilsa/jsonargparse/pull/1066>`__).
+- A list of paths read from a file with the ``:from`` suffix, or from stdin,
+  failed when the file was saved as UTF-8 with a byte order mark, reporting the
+  first path as not existing.
 
 Changed
 ^^^^^^^
