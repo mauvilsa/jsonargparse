@@ -383,6 +383,9 @@ Fixed
   ``--model.encoder.name=null``, parsed as the string ``"None"`` or rejected,
   e.g. for ``Optional[int]``. Also ``null`` inside a list or dict given to such
   options (`#1071 <https://github.com/mauvilsa/jsonargparse/pull/1071>`__).
+- A list of paths read from a file with the ``:from`` suffix, or from stdin,
+  failed when the file was saved as UTF-8 with a byte order mark, reporting the
+  first path as not existing.
 
 Changed
 ^^^^^^^
