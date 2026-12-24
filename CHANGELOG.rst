@@ -385,7 +385,8 @@ Fixed
   options (`#1071 <https://github.com/mauvilsa/jsonargparse/pull/1071>`__).
 - A list of paths read from a file with the ``:from`` suffix, or from stdin,
   failed when the file was saved as UTF-8 with a byte order mark, reporting the
-  first path as not existing.
+  first path as not existing (`#1068
+  <https://github.com/mauvilsa/jsonargparse/pull/1068>`__).
 
 Changed
 ^^^^^^^
