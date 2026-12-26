@@ -324,6 +324,16 @@ def subcommands_propagated_property(name: str) -> property:
     return property(fget, fset)
 
 
+def _is_blank_config(content: str, path: str) -> bool:
+    """Whether a config has no content, i.e. it is empty, only whitespace, or only comments."""
+    if not content.strip():
+        return True
+    try:
+        return load_config_value(content, path, path=path) is None
+    except get_loader_exceptions():
+        return False
+
+
 class ArgumentParser(ActionsContainer, argparse.ArgumentParser):
     """Parser for command line, configuration files and environment variables."""
 
@@ -1248,7 +1258,7 @@ class ArgumentParser(ActionsContainer, argparse.ArgumentParser):
                     parser_context(parent_parser=self, parsing_defaults=True),
                 ):
                     default_config_file_content = default_config_file.read_text()
-                    if not default_config_file_content.strip():
+                    if _is_blank_config(default_config_file_content, os.path.basename(default_config_file)):
                         continue
                     source = ValueSource(
                         "default config file", default_config_file, self.parser_mode, selector=selector
