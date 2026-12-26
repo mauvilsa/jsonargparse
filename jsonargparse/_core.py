@@ -324,7 +324,6 @@ def subcommands_propagated_property(name: str) -> property:
     return property(fget, fset)
 
 
-
 def _is_blank_config(content: str, path: str) -> bool:
     """Whether a config has no content, i.e. it is empty, only whitespace, or only comments."""
     if not content.strip():
