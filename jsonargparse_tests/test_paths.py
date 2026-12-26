@@ -238,6 +238,29 @@ def test_path_complement_modes(paths, path_attr, mode):
         Path(path, mode)
 
 
+@pytest.mark.parametrize("mode", ["F", "Fc", "fcF", "FDc"])
+def test_path_not_file_mode_nonexistent(paths, mode):
+    path = Path(paths.tmp_path / "does_not_exist", mode)
+    assert path.absolute == str(paths.tmp_path / "does_not_exist")
+
+
+def test_path_not_file_mode_existing(paths):
+    path = Path(paths.dir_rwx, "F")
+    assert path.absolute == str(paths.tmp_path / paths.dir_rwx)
+    for mode in ("Fc", "fcF"):
+        with pytest.raises(TypeError, match="Path is a file"):
+            Path(paths.file_rw, mode)
+
+
+@pytest.mark.skipif(not is_posix, reason="os.mkfifo is only available on POSIX")
+def test_path_fifo(tmp_path):
+    fifo = tmp_path / "pipe"
+    os.mkfifo(fifo)
+    assert Path(fifo, "f").absolute == str(fifo)
+    with pytest.raises(TypeError, match="Path is a file"):
+        Path(fifo, "F")
+
+
 @pytest.mark.parametrize(
     "mode",
     [
@@ -782,6 +805,19 @@ def test_register_path_dcc_default_path(parser, tmp_cwd):
     assert json_or_yaml_load(parser.dump(cfg)) == {"path": "test"}
     help_str = get_parser_help(parser)
     assert "(type: Path_dcc, default: test)" in help_str
+
+
+def test_path_type_not_file_mode(parser, tmp_cwd):
+    path_not_file = path_type("Fc")
+    parser.add_argument("--out", type=path_not_file)
+    (tmp_cwd / "existing.txt").touch()
+
+    cfg = parser.parse_args(["--out=new.txt"])
+    assert isinstance(cfg.out, path_not_file)
+    assert cfg.out == "new.txt"
+
+    with pytest.raises(ArgumentError, match="Not of type Path_Fc: Path is a file"):
+        parser.parse_args(["--out=existing.txt"])
 
 
 def test_path_dump(parser, tmp_cwd):
