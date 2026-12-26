@@ -91,6 +91,9 @@ Added
 
 Fixed
 ^^^^^
+- Default config files that only have comments, or ``---``, failing with
+  ``Expected config to be a mapping``, unlike empty ones, which are skipped
+  (`#1069 <https://github.com/mauvilsa/jsonargparse/pull/1069>`__).
 - Parsing a list took time quadratic in its number of items (`#975
   <https://github.com/mauvilsa/jsonargparse/pull/975>`__).
 - ``shtab`` bash completions not listing the choices on ``<TAB><TAB>`` when
