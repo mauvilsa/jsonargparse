@@ -61,6 +61,14 @@ def _is_absolute_path(path: str) -> bool:
     return os.path.isabs(path)
 
 
+def _is_file(path: str) -> bool:
+    try:
+        st_mode = os.stat(path).st_mode
+    except (OSError, ValueError):
+        return False
+    return stat.S_ISREG(st_mode) or stat.S_ISFIFO(st_mode)
+
+
 def _resolve_relative_path(path: str) -> str:
     parts = path.split("/")
     resolved: list[str] = []
@@ -228,7 +236,7 @@ class Path:
                     raise PathError(f"{ptype} does not exist: {abs_path!r}")
                 if "d" in mode and not os.path.isdir(abs_path):
                     raise PathError(f"Path is not a directory: {abs_path!r}")
-                if "f" in mode and not (os.path.isfile(abs_path) or stat.S_ISFIFO(os.stat(abs_path).st_mode)):
+                if "f" in mode and not _is_file(abs_path):
                     raise PathError(f"Path is not a file: {abs_path!r}")
 
             if "r" in mode and not os.access(abs_path, os.R_OK):
@@ -239,7 +247,7 @@ class Path:
                 raise PathError(f"{ptype} is not executable: {abs_path!r}")
             if "D" in mode and os.path.isdir(abs_path):
                 raise PathError(f"Path is a directory: {abs_path!r}")
-            if "F" in mode and (os.path.isfile(abs_path) or stat.S_ISFIFO(os.stat(abs_path).st_mode)):
+            if "F" in mode and _is_file(abs_path):
                 raise PathError(f"Path is a file: {abs_path!r}")
             if "R" in mode and os.access(abs_path, os.R_OK):
                 raise PathError(f"{ptype} is readable: {abs_path!r}")

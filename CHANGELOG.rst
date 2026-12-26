@@ -370,6 +370,9 @@ Fixed
 - Config files saved as UTF-8 with a byte order mark, as some Windows editors
   do, failed to parse with ``parser_mode`` ``"json"`` or ``"toml"`` (`#1066
   <https://github.com/mauvilsa/jsonargparse/pull/1066>`__).
+- ``Path`` with mode ``F`` (not-file), e.g. ``Path(..., "F")`` or
+  ``path_type("Fc")``, failed with ``FileNotFoundError`` for paths that do not
+  exist.
 
 Changed
 ^^^^^^^
