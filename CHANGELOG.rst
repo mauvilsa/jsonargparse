@@ -379,6 +379,10 @@ Fixed
   large ``timedelta``. The default ``deserializer_exceptions`` of
   ``register_type`` now includes ``ArithmeticError`` (`#1073
   <https://github.com/mauvilsa/jsonargparse/pull/1073>`__).
+- ``null`` in command line options nested in more than one class, e.g.
+  ``--model.encoder.name=null``, parsed as the string ``"None"`` or rejected,
+  e.g. for ``Optional[int]``. Also ``null`` inside a list or dict given to such
+  options (`#1071 <https://github.com/mauvilsa/jsonargparse/pull/1071>`__).
 
 Changed
 ^^^^^^^

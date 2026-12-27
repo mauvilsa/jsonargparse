@@ -57,6 +57,7 @@ from jsonargparse_tests.conftest import (
     get_parser_help,
     json_or_yaml_dump,
     json_or_yaml_load,
+    parser_modes,
     source_unavailable,
 )
 
@@ -978,6 +979,39 @@ def test_subclass_nested_parse(parser, prefix):
     assert cfg.op.init_args.p1 == 1
     assert cfg.op.init_args.obj.class_path == f"{__name__}.SubA"
     assert cfg.op.init_args.obj.init_args == Namespace(p=2)
+
+
+class NestedNullable:
+    def __init__(
+        self,
+        name: Optional[str] = "x",
+        num: Optional[int] = 1,
+        items: Optional[List[Optional[str]]] = None,
+        data: Optional[Dict[str, Optional[str]]] = None,
+    ):
+        pass  # pragma: no cover
+
+
+class NestedNullableParent:
+    def __init__(self, obj: NestedNullable):
+        pass  # pragma: no cover
+
+
+@parser_modes
+@pytest.mark.parametrize(
+    ["option", "key", "expected"],
+    [
+        ("name=null", "name", None),
+        ("num=null", "num", None),
+        ('items=[null, "a"]', "items", [None, "a"]),
+        ('data={"k": null}', "data", {"k": None}),
+        ("data.k=null", "data", {"k": None}),
+    ],
+)
+def test_subclass_nested_parse_null(parser, option, key, expected):
+    parser.add_argument("--op", type=NestedNullableParent)
+    cfg = parser.parse_args(["--op.obj=NestedNullable", f"--op.obj.{option}"])
+    assert cfg.op.init_args.obj.init_args[key] == expected
 
 
 def test_subclass_nested_help(parser):
