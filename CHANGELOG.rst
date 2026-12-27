@@ -412,6 +412,11 @@ Fixed
   ``from __future__ import annotations``, or when the protocol was subscripted
   with ``None`` (`#1092
   <https://github.com/mauvilsa/jsonargparse/pull/1092>`__).
+- ``ActionJsonSchema`` failing with ``AttributeError: ... has no attribute
+  'setdefault'`` when a schema with property defaults is given a value that is
+  not an object, e.g. ``null`` for type ``["object", "null"]``, or an invalid
+  value for a ``oneOf`` of objects (`#1077
+  <https://github.com/mauvilsa/jsonargparse/pull/1077>`__).
 
 Changed
 ^^^^^^^

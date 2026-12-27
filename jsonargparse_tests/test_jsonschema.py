@@ -149,6 +149,25 @@ def test_schema_oneof_add_defaults(parser):
     cfg = parser.parse_args(['--data={"kind": "y", "pc": 3}'])
     assert cfg.data == {"kind": "y", "pc": 3, "py": "dy"}
 
+    with pytest.raises(ArgumentError, match="'abc' is not valid under any of the given schemas"):
+        parser.parse_args(["--data=abc"])
+
+
+def test_schema_defaults_value_not_object(parser):
+    schema = {
+        "type": "object",
+        "properties": {
+            "sub": {
+                "type": ["object", "null"],
+                "properties": {"a": {"type": "integer", "default": 1}},
+            },
+        },
+    }
+    parser.add_argument("--data", action=ActionJsonSchema(schema=schema))
+
+    assert parser.parse_args(['--data={"sub": {}}']).data == {"sub": {"a": 1}}
+    assert parser.parse_args(['--data={"sub": null}']).data == {"sub": None}
+
 
 # other tests
 
