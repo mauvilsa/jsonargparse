@@ -1725,6 +1725,8 @@ def adapt_typehints(
                     pass
         if val not in subtypehints:
             raise_unexpected_value(f"Expected type: {type_to_str(typehint)}", val)
+        if serialize and isinstance(val, (Enum, bytes)):  # the other types of literals are already basic types
+            val = adapt_typehints(val, type(val), **adapt_kwargs)
 
     # PEP 661 sentinel, which only accepts itself, given as its import path
     elif is_sentinel(typehint):

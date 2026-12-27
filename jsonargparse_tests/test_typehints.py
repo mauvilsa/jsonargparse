@@ -774,6 +774,23 @@ def test_literal_enum_values(parser):
         parser.parse_args(["--enum=B"])
 
 
+@pytest.mark.parametrize(
+    ["typehint", "value", "expected"],
+    [
+        (Literal[EnumABC.A, "X"], "A", EnumABC.A),
+        (Optional[Literal[EnumABC.A, 1]], "A", EnumABC.A),
+        (Literal[b"ab"], "YWI=", b"ab"),
+    ],
+)
+def test_literal_dump_round_trip(parser, typehint, value, expected):
+    parser.add_argument("--val", type=typehint)
+    cfg = parser.parse_args([f"--val={value}"])
+    assert cfg.val == expected
+    dump = parser.dump(cfg)
+    assert json_or_yaml_load(dump) == {"val": value}
+    assert parser.parse_string(dump) == cfg
+
+
 # error messages tests
 
 

@@ -370,6 +370,10 @@ Fixed
 - Config files saved as UTF-8 with a byte order mark, as some Windows editors
   do, failed to parse with ``parser_mode`` ``"json"`` or ``"toml"`` (`#1066
   <https://github.com/mauvilsa/jsonargparse/pull/1066>`__).
+- Dumping the value of a ``Literal`` that is an enum member, e.g.
+  ``Literal[Color.RED]``, failed as not serializable. The same for bytes when
+  dumping as JSON (`#1075
+  <https://github.com/mauvilsa/jsonargparse/pull/1075>`__).
 
 Changed
 ^^^^^^^
