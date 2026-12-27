@@ -370,6 +370,11 @@ Fixed
 - Config files saved as UTF-8 with a byte order mark, as some Windows editors
   do, failed to parse with ``parser_mode`` ``"json"`` or ``"toml"`` (`#1066
   <https://github.com/mauvilsa/jsonargparse/pull/1066>`__).
+- ``ActionYesNo`` options in a parser added with ``ActionParser``: the options
+  shown in the help, e.g. ``--no_inner.opt``, were not recognized, while
+  ``--inner.no_opt`` set ``True``, and parsing always failed when the name of
+  the ``ActionParser`` option had a dash (`#1074
+  <https://github.com/mauvilsa/jsonargparse/pull/1074>`__).
 
 Changed
 ^^^^^^^
