@@ -797,6 +797,33 @@ def test_nested_generic_dataclass(parser):
 V = TypeVar("V")
 
 
+@dataclasses.dataclass
+class GenericDefaultFactory(Generic[T]):
+    x: T
+    y: List[T] = dataclasses.field(default_factory=list)
+
+
+@dataclasses.dataclass
+class NestedGenericDefaultFactory:
+    data: GenericDefaultFactory[int]
+
+
+def test_generic_dataclass_default_factory(parser):
+    parser.add_argument("--data", type=GenericDefaultFactory[int])
+    init = parser.instantiate(parser.parse_args(["--data.x=1"]))
+    assert init.data == GenericDefaultFactory(x=1, y=[])
+    init = parser.instantiate(parser.parse_args(["--data.x=1", "--data.y=[2, 3]"]))
+    assert init.data == GenericDefaultFactory(x=1, y=[2, 3])
+    with pytest.raises(ArgumentError, match="Expected type: int"):
+        parser.parse_args(["--data.x=1", "--data.y=[a]"])
+
+
+def test_nested_generic_dataclass_default_factory(parser):
+    parser.add_class_arguments(NestedGenericDefaultFactory, "x")
+    init = parser.instantiate(parser.parse_args(["--x.data.x=1"]))
+    assert init.x == NestedGenericDefaultFactory(GenericDefaultFactory(x=1, y=[]))
+
+
 @dataclasses.dataclass(frozen=True)
 class GenericChild(Generic[V]):
     value: V
