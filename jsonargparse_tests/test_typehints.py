@@ -1239,6 +1239,19 @@ def test_list_append_dicts_nested_without_default(parser):
     )
 
 
+@pytest.mark.parametrize(
+    ["list_type", "args", "expected"],
+    [
+        (List[List[int]], ["--list=[[1, 2]]", "--list+=[[3]]", "--list+=[[4], [5]]"], [[1, 2], [3], [4], [5]]),
+        (List[Dict[str, List[int]]], ['--list=[{"a": [1]}]', '--list+={"a": [2]}'], [{"a": [1]}, {"a": [2]}]),
+        (List[Union[int, List[int]]], ["--list+=3", "--list+=[4, [5]]"], [3, 4, [5]]),
+    ],
+)
+def test_list_append_items_with_lists(parser, list_type, args, expected):
+    parser.add_argument("--list", type=list_type)
+    assert parser.parse_args(args).list == expected
+
+
 # dict tests
 
 

@@ -370,6 +370,9 @@ Fixed
 - Config files saved as UTF-8 with a byte order mark, as some Windows editors
   do, failed to parse with ``parser_mode`` ``"json"`` or ``"toml"`` (`#1066
   <https://github.com/mauvilsa/jsonargparse/pull/1066>`__).
+- Appending with ``+`` to a list whose items are or contain lists, e.g.
+  ``list[list[int]]``, repeated the values of the inner lists already in it
+  (`#1072 <https://github.com/mauvilsa/jsonargparse/pull/1072>`__).
 
 Changed
 ^^^^^^^
