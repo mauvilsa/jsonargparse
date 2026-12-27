@@ -92,8 +92,8 @@ Added
 Fixed
 ^^^^^
 - Appending to a list, or setting a dict item, of a subclass argument dropping
-  the default from the signature when given right after selecting a class (`#NNNN
-  <https://github.com/mauvilsa/jsonargparse/pull/NNNN>`__).
+  the default from the signature when given right after selecting a class (`#1076
+  <https://github.com/mauvilsa/jsonargparse/pull/1076>`__).
 - Parsing a list took time quadratic in its number of items (`#975
   <https://github.com/mauvilsa/jsonargparse/pull/975>`__).
 - ``shtab`` bash completions not listing the choices on ``<TAB><TAB>`` when
