@@ -1257,6 +1257,30 @@ def test_subclass_list_append_multiple(parser):
         parser.parse_args(args + ["--print_config"])
 
 
+class ExtendDefaultsBase:
+    def __init__(self, num: int = 0):
+        pass  # pragma: no cover
+
+
+class ExtendDefaults(ExtendDefaultsBase):
+    def __init__(self, layers: List[int] = [7], mapping: Dict[str, int] = {"a": 1}):
+        pass  # pragma: no cover
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        ["--cls=ExtendDefaults", "--cls.layers+=2", "--cls.mapping.b=2"],
+        ["--cls=ExtendDefaults", "--cls.mapping.b=2", "--cls.layers+=2"],
+    ],
+)
+def test_subclass_extend_signature_defaults(parser, args):
+    parser.add_argument("--cls", type=ExtendDefaultsBase)
+    cfg = parser.parse_args(args)
+    assert cfg.cls.init_args.layers == [7, 2]
+    assert cfg.cls.init_args.mapping == {"a": 1, "b": 2}
+
+
 def test_subcommand_subclass_list_append_multiple(parser, subparser):
     subparser.add_class_arguments(ListAppendObjs, "a")
     subcommands = parser.add_subcommands()
