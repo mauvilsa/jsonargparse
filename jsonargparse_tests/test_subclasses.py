@@ -1281,6 +1281,16 @@ def test_subclass_extend_signature_defaults(parser, args):
     assert cfg.cls.init_args.mapping == {"a": 1, "b": 2}
 
 
+def test_subclass_extend_signature_defaults_disabled(parser):
+    parser.add_argument("--cls", type=ExtendDefaultsBase)
+    cfg = parser.parse_args(
+        ["--cls=ExtendDefaults", "--cls.layers+=2", "--cls.mapping.b=2"],
+        defaults=False,
+    )
+    assert cfg.cls.init_args.layers == [2]
+    assert cfg.cls.init_args.mapping == {"b": 2}
+
+
 def test_subcommand_subclass_list_append_multiple(parser, subparser):
     subparser.add_class_arguments(ListAppendObjs, "a")
     subcommands = parser.add_subcommands()

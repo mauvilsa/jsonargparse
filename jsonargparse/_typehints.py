@@ -3087,7 +3087,7 @@ def adapt_class_type(
         return instantiator()
 
     prev_init_args = prev_val.get("init_args") if isinstance(prev_val, Namespace) else None
-    if not serialize:
+    if not serialize and parse_kwargs.get().get("defaults", True):
         prev_init_args = add_extended_defaults(parser, prev_init_args, init_args)
 
     if isinstance(init_args, NestedArg):
