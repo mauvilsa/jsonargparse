@@ -1787,7 +1787,11 @@ def adapt_typehints(
             val = object_path_serializer(val)
         elif not serialize and not isinstance(val, type):
             path = val
-            val = import_object(val)
+            try:
+                val = import_object(val)
+            except (ImportError, AttributeError) as ex:
+                message = f"Expected type: {type_to_str(typehint)}, given as an import path: {ex}"
+                raise_unexpected_value(message, path, ex)
             if typehint in {Type, type} or accepts_any_value(subtypehints[0]):
                 valid = isinstance(val, type)
             elif is_typed_dict(subtypehints[0]):

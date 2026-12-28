@@ -383,6 +383,9 @@ Fixed
   ``--model.encoder.name=null``, parsed as the string ``"None"`` or rejected,
   e.g. for ``Optional[int]``. Also ``null`` inside a list or dict given to such
   options (`#1071 <https://github.com/mauvilsa/jsonargparse/pull/1071>`__).
+- Options of type ``Type[...]``, including lists of them, failed with a
+  traceback instead of a parsing error for an import path whose module or
+  attribute does not exist.
 
 Changed
 ^^^^^^^
