@@ -91,6 +91,12 @@ Added
 
 Fixed
 ^^^^^
+- Reading, checking membership, popping, and deleting dotted keys inside a
+  ``dict`` value in a ``Namespace`` (e.g. ``ns["d.a"]``, ``"d.a" in ns``,
+  ``ns.pop("d.a")``, ``del ns["d.a"]``) now work consistently with setting them
+  instead of failing with ``KeyError`` or ``AttributeError``. Deleting a missing
+  nested key (e.g. ``del ns["missing.key"]``) now raises ``NSKeyError`` instead
+  of ``AttributeError``.
 - Parsing a list took time quadratic in its number of items (`#975
   <https://github.com/mauvilsa/jsonargparse/pull/975>`__).
 - ``shtab`` bash completions not listing the choices on ``<TAB><TAB>`` when
