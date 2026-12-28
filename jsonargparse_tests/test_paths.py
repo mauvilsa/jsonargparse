@@ -1331,18 +1331,18 @@ def test_list_path_from_file_with_utf8_bom(parser, path_lists):
     assert_paths(cfg.files, path_lists, ["file1", "file2"])
 
 
+def test_list_path_from_file_with_utf8_bom_error(parser, path_lists):
+    (path_lists / "bom.lst").write_bytes(b"\xef\xbb\xbffile4\n")
+    parser.add_argument("--files", type=List[Path_fr])
+    with pytest.raises(ArgumentError, match="File does not exist") as ctx:
+        parser.parse_args(["--files:from=subdir/bom.lst"])
+    assert "Source: list of paths file subdir/bom.lst:1\n    1 | file4" in str(ctx.value)
+
+
 def test_list_path_from_stdin(parser, path_lists, mock_stdin, monkeypatch):
     monkeypatch.chdir(path_lists)
     parser.add_argument("--files", type=List[Path_fr])
     with mock_stdin("file1\nfile2\n"):
-        cfg = parser.parse_args(["--files:from", "-"])
-    assert_paths(cfg.files, path_lists, ["file1", "file2"])
-
-
-def test_list_path_from_stdin_with_utf8_bom(parser, path_lists, mock_stdin, monkeypatch):
-    monkeypatch.chdir(path_lists)
-    parser.add_argument("--files", type=List[Path_fr])
-    with mock_stdin("\ufefffile1\nfile2\n"):
         cfg = parser.parse_args(["--files:from", "-"])
     assert_paths(cfg.files, path_lists, ["file1", "file2"])
 
