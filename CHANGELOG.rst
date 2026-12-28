@@ -374,9 +374,10 @@ Fixed
   argparse accepts. As a consequence, ``Union[float, str]`` now gives a float
   for these values (`#1067
   <https://github.com/mauvilsa/jsonargparse/pull/1067>`__).
-- Invalid values for ``Decimal``, e.g. ``abc``, ``Fraction``, e.g. ``1/0``, and
-  ``timedelta``, when too large, raised e.g. ``decimal.InvalidOperation``
-  instead of failing as a parsing error (`#1073
+- Options of type ``Decimal``, ``Fraction`` or ``timedelta`` failed with a
+  traceback instead of a parsing error for values like ``abc``, ``1/0`` or a too
+  large ``timedelta``. The default ``deserializer_exceptions`` of
+  ``register_type`` now includes ``ArithmeticError`` (`#1073
   <https://github.com/mauvilsa/jsonargparse/pull/1073>`__).
 
 Changed
