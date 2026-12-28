@@ -1740,7 +1740,10 @@ def adapt_typehints(
     elif typehint in leaf_types:
         if isinstance(val, str) and typehint is not str:
             val = load_basic_type_value(val)
-        if typehint is float and isinstance(val, int) and not isinstance(val, bool):
+        if typehint is float and (
+            (isinstance(val, int) and not isinstance(val, bool))
+            or (isinstance(val, str) and float_inf_nan_pattern.fullmatch(val))  # as argparse type=float
+        ):
             val = float(val)
         if not isinstance(val, typehint) or (typehint in (int, float) and isinstance(val, bool)):
             raise_unexpected_value(f"Expected type: {type_to_str(typehint)}", val)
@@ -3440,6 +3443,7 @@ def typehint_from_action(action_or_typehint):
 
 module_prefix_pattern = re.compile(r"(?<![\w.])(?:[^\W\d]\w*\.)+")
 none_type_pattern = re.compile(r"\bNone(Type)?\b")
+float_inf_nan_pattern = re.compile(r"\s*[+-]?(inf|infinity|nan)\s*", re.ASCII | re.IGNORECASE)
 type_arg_prefix = "jsonargparseTypeArg"
 type_arg_pattern = re.compile(rf"\b{type_arg_prefix}\d+\b")
 

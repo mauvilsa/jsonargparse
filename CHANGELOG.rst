@@ -370,6 +370,10 @@ Fixed
 - Config files saved as UTF-8 with a byte order mark, as some Windows editors
   do, failed to parse with ``parser_mode`` ``"json"`` or ``"toml"`` (`#1066
   <https://github.com/mauvilsa/jsonargparse/pull/1066>`__).
+- Options with type ``float`` rejected ``inf``, ``infinity`` and ``nan``, which
+  argparse accepts. As a consequence, ``Union[float, str]`` now gives a float
+  for these values (`#1067
+  <https://github.com/mauvilsa/jsonargparse/pull/1067>`__).
 - Invalid values for ``Decimal``, e.g. ``abc``, ``Fraction``, e.g. ``1/0``, and
   ``timedelta``, when too large, raised e.g. ``decimal.InvalidOperation``
   instead of failing as a parsing error (`#1073
