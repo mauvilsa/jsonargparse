@@ -388,6 +388,8 @@ Fixed
 - Strings nested in a list or dict given to type ``Any``, e.g. ``"off"``,
   ``"null"`` or ``"1e2"``, were parsed as other types when printing or saving a
   config (`#1082 <https://github.com/mauvilsa/jsonargparse/pull/1082>`__).
+- Appending to an option of type ``Deque``, e.g. ``--list+=3``, discarded the
+  previous items instead of keeping them.
 
 Changed
 ^^^^^^^

@@ -1029,6 +1029,20 @@ def test_deque(parser):
     assert parser.dump(cfg, format="json_compact") == '{"deque":[1,2]}'
 
 
+@pytest.mark.parametrize(
+    "default, args",
+    [
+        (deque(), ["--deque=[1, 2]", "--deque+=3"]),
+        (deque(), ["--deque+=1", "--deque+=[2, 3]"]),
+        (deque([1, 2]), ["--deque+=3"]),
+    ],
+)
+def test_deque_append(parser, default, args):
+    parser.add_argument("--deque", type=Deque[int], default=default)
+    cfg = parser.parse_args(args)
+    assert cfg.deque == deque([1, 2, 3])
+
+
 def test_list_dump(parser):
     parser.add_argument("--list", type=Union[PositiveInt, List[PositiveInt]])
     dump = json_or_yaml_load(parser.dump(Namespace(list=[1, 2])))
