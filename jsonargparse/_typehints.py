@@ -1063,7 +1063,7 @@ def adapt_path_list_file(val: PathListFile, typehint, prev_val, append: bool, lo
     paths = []
     try:
         path = Path(val.path, mode=_get_config_read_mode())
-        lines = path.read_text().splitlines()
+        lines = path.read_text().removeprefix("\ufeff").splitlines()
     except (TypeError, UnicodeDecodeError) as ex:
         raise_unexpected_value(f"Unable to read the list of paths from {val.path!r}: {ex}", exception=ex)
     with path_dir_context(path):
