@@ -3076,6 +3076,7 @@ def adapt_class_type(
 
     if isinstance(init_args, NestedArg):
         # the value as given, since the loaded one as str can be different, e.g. None instead of null
+        assert isinstance(orig_val, NestedArg)
         value["init_args"] = parser.parse_args(
             [f"--{init_args.key}={orig_val.val}"],
             namespace=prev_init_args,
