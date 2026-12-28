@@ -227,6 +227,11 @@ def test_float_inf_and_nan(parser):
     assert parser.parse_args(["--opt=inf"]).opt == math.inf
     with pytest.raises(ArgumentError, match="Expected type: float. Got value: --inf"):
         parser.parse_args(["--num=--inf"])
+    parser.add_argument("--int", type=int)
+    with pytest.raises(ArgumentError, match="Expected type: int. Got value: inf"):
+        parser.parse_args(["--int=inf"])
+    with pytest.raises(ArgumentError, match="Expected type: int. Got value: nan"):
+        parser.parse_args(["--int=nan"])
 
 
 @parser_modes
