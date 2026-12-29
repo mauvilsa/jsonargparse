@@ -396,6 +396,10 @@ Fixed
   with ``AttributeError: __dataclass_fields__`` when one of its fields had a
   ``default_factory`` (`#1078
   <https://github.com/mauvilsa/jsonargparse/pull/1078>`__).
+- Dumping the value of a ``Literal`` that is an enum member, e.g.
+  ``Literal[Color.RED]``, failed as not serializable. The same for bytes when
+  dumping as JSON (`#1075
+  <https://github.com/mauvilsa/jsonargparse/pull/1075>`__).
 
 Changed
 ^^^^^^^
