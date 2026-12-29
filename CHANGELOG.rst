@@ -91,9 +91,6 @@ Added
 
 Fixed
 ^^^^^
-- Dumping a value typed as ``Any`` no longer parses nested strings as other
-  types, so values such as ``"off"`` and ``"null"`` survive a print config
-  round trip.
 - Parsing a list took time quadratic in its number of items (`#975
   <https://github.com/mauvilsa/jsonargparse/pull/975>`__).
 - ``shtab`` bash completions not listing the choices on ``<TAB><TAB>`` when
@@ -388,6 +385,8 @@ Fixed
   ``--model.encoder.name=null``, parsed as the string ``"None"`` or rejected,
   e.g. for ``Optional[int]``. Also ``null`` inside a list or dict given to such
   options (`#1071 <https://github.com/mauvilsa/jsonargparse/pull/1071>`__).
+- Strings inside a value of type ``Any``, e.g. ``"off"``, ``"null"`` or
+  ``"1e2"``, were parsed as other types when printing or saving a config.
 
 Changed
 ^^^^^^^
