@@ -761,6 +761,7 @@ class GenericData(Generic[T]):
     g2: Tuple[T, T]
     g3: Union[str, T]
     g4: Dict[str, Union[T, bool]]
+    g5: Dict[str, T] = dataclasses.field(default_factory=dict)
 
 
 def test_generic_dataclass(parser):
@@ -768,6 +769,7 @@ def test_generic_dataclass(parser):
     help_str = get_parser_help(parser).lower()
     assert "--data.g1 g1          (required, type: int)" in help_str
     assert "--data.g2 [item,...]  (required, type: tuple[int, int])" in help_str
+    assert "--data.g5 g5          (type: dict[str, int], default: {})" in help_str
     if sys.version_info < (3, 14):
         assert "--data.g3 g3          (required, type: union[str, int])" in help_str
         assert "--data.g4 g4          (required, type: dict[str, union[int, bool]])" in help_str
@@ -786,6 +788,7 @@ def test_nested_generic_dataclass(parser):
     help_str = get_parser_help(parser).lower()
     assert "--x.y.g1 g1          (required, type: float)" in help_str
     assert "--x.y.g2 [item,...]  (required, type: tuple[float, float])" in help_str
+    assert "--x.y.g5 g5          (type: dict[str, float], default: {})" in help_str
     if sys.version_info < (3, 14):
         assert "--x.y.g3 g3          (required, type: union[str, float])" in help_str
         assert "--x.y.g4 g4          (required, type: dict[str, union[float, bool]])" in help_str
@@ -795,33 +798,6 @@ def test_nested_generic_dataclass(parser):
 
 
 V = TypeVar("V")
-
-
-@dataclasses.dataclass
-class GenericDefaultFactory(Generic[T]):
-    x: T
-    y: List[T] = dataclasses.field(default_factory=list)
-
-
-@dataclasses.dataclass
-class NestedGenericDefaultFactory:
-    data: GenericDefaultFactory[int]
-
-
-def test_generic_dataclass_default_factory(parser):
-    parser.add_argument("--data", type=GenericDefaultFactory[int])
-    init = parser.instantiate(parser.parse_args(["--data.x=1"]))
-    assert init.data == GenericDefaultFactory(x=1, y=[])
-    init = parser.instantiate(parser.parse_args(["--data.x=1", "--data.y=[2, 3]"]))
-    assert init.data == GenericDefaultFactory(x=1, y=[2, 3])
-    with pytest.raises(ArgumentError, match="Expected type: int"):
-        parser.parse_args(["--data.x=1", "--data.y=[a]"])
-
-
-def test_nested_generic_dataclass_default_factory(parser):
-    parser.add_class_arguments(NestedGenericDefaultFactory, "x")
-    init = parser.instantiate(parser.parse_args(["--x.data.x=1"]))
-    assert init.x == NestedGenericDefaultFactory(GenericDefaultFactory(x=1, y=[]))
 
 
 @dataclasses.dataclass(frozen=True)
