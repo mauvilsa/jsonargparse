@@ -1043,6 +1043,19 @@ def test_deque_append(parser, default, args):
     assert cfg.deque == deque([1, 2, 3])
 
 
+@dataclass
+class DequeItem:
+    p: int = 0
+    q: int = 0
+
+
+def test_deque_append_nested(parser):
+    parser.add_argument("--deque", type=Deque[DequeItem])
+    cfg = parser.parse_args(['--deque=[{"p": 1}]', '--deque+={"p": 2}', "--deque.q=3"])
+    init = parser.instantiate(cfg)
+    assert init.deque == deque([DequeItem(p=1), DequeItem(p=2, q=3)])
+
+
 def test_list_dump(parser):
     parser.add_argument("--list", type=Union[PositiveInt, List[PositiveInt]])
     dump = json_or_yaml_load(parser.dump(Namespace(list=[1, 2])))
