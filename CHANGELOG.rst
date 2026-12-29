@@ -396,6 +396,9 @@ Fixed
   with ``AttributeError: __dataclass_fields__`` when one of its fields had a
   ``default_factory`` (`#1078
   <https://github.com/mauvilsa/jsonargparse/pull/1078>`__).
+- Appending with ``+`` to a list whose items are or contain lists, e.g.
+  ``list[list[int]]``, repeated the values of the inner lists already in it
+  (`#1072 <https://github.com/mauvilsa/jsonargparse/pull/1072>`__).
 
 Changed
 ^^^^^^^

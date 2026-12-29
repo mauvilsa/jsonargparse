@@ -1881,6 +1881,7 @@ def adapt_typehints(
             prev_val = list(prev_val)
         if append:
             adapt_kwargs.pop("prev_val")
+            adapt_kwargs["append"] = False  # only this list is extended, not the lists that are items of it
             if prev_val is unset_sentinel:
                 prev_val = []
             elif not isinstance(prev_val, list):
