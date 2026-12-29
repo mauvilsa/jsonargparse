@@ -1063,7 +1063,7 @@ def adapt_path_list_file(val: PathListFile, typehint, prev_val, append: bool, lo
     paths = []
     try:
         path = Path(val.path, mode=_get_config_read_mode())
-        lines = path.read_text().splitlines()
+        lines = path.read_text().removeprefix("\ufeff").splitlines()
     except (TypeError, UnicodeDecodeError) as ex:
         raise_unexpected_value(f"Unable to read the list of paths from {val.path!r}: {ex}", exception=ex)
     with path_dir_context(path):
@@ -2107,6 +2107,7 @@ def adapt_typehints(
                         sub_add_kwargs,
                         partial_skip_args=partial_skip_args,
                         prev_val=prev_val,
+                        orig_val=orig_val,
                     )
                 elif not callable(val):
                     # e.g. a list, which without this would be accepted unchanged, silently
@@ -2223,6 +2224,7 @@ def adapt_typehints(
                 sub_add_kwargs,
                 prev_val=prev_val,
                 typehint=typehint,
+                orig_val=orig_val,
             )
         except (ImportError, AttributeError, AssertionError, ArgumentError) as ex:
             if instantiate_classes and is_valid_value(val_input, typehint, adapt_kwargs):
@@ -3012,6 +3014,7 @@ def adapt_class_type(
     prev_val=None,
     partial_skip_args=None,
     typehint=None,
+    orig_val=None,
 ):
     prev_val = subclass_spec_as_namespace(prev_val)
     value = subclass_spec_as_namespace(value)
@@ -3072,8 +3075,10 @@ def adapt_class_type(
     prev_init_args = prev_val.get("init_args") if isinstance(prev_val, Namespace) else None
 
     if isinstance(init_args, NestedArg):
+        # the value as given, since the loaded one as str can be different, e.g. None instead of null
+        assert isinstance(orig_val, NestedArg)
         value["init_args"] = parser.parse_args(
-            [f"--{init_args.key}={init_args.val}"],
+            [f"--{init_args.key}={orig_val.val}"],
             namespace=prev_init_args,
             defaults=sub_defaults.get(),
         )

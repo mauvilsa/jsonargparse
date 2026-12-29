@@ -367,13 +367,24 @@ Fixed
   unsupported in e.g. ``Optional``, and in signatures accepted any value.
   Without subscript, a ``MappingProxyType`` instance as default was rejected
   (`#1065 <https://github.com/mauvilsa/jsonargparse/pull/1065>`__).
-- Config files saved as UTF-8 with a byte order mark, as some Windows editors
-  do, failed to parse with ``parser_mode`` ``"json"`` or ``"toml"`` (`#1066
-  <https://github.com/mauvilsa/jsonargparse/pull/1066>`__).
+- Files saved as UTF-8 with a byte order mark, as some Windows editors do,
+  failed to parse for configs with ``parser_mode`` ``"json"`` or ``"toml"``, and
+  for lists of paths (`#1066
+  <https://github.com/mauvilsa/jsonargparse/pull/1066>`__, `#1068
+  <https://github.com/mauvilsa/jsonargparse/pull/1068>`__).
 - Options with type ``float`` rejected ``inf``, ``infinity`` and ``nan``, which
   argparse accepts. As a consequence, ``Union[float, str]`` now gives a float
   for these values (`#1067
   <https://github.com/mauvilsa/jsonargparse/pull/1067>`__).
+- Options of type ``Decimal``, ``Fraction`` or ``timedelta`` failed with a
+  traceback instead of a parsing error for values like ``abc``, ``1/0`` or a too
+  large ``timedelta``. The default ``deserializer_exceptions`` of
+  ``register_type`` now includes ``ArithmeticError`` (`#1073
+  <https://github.com/mauvilsa/jsonargparse/pull/1073>`__).
+- ``null`` in command line options nested in more than one class, e.g.
+  ``--model.encoder.name=null``, parsed as the string ``"None"`` or rejected,
+  e.g. for ``Optional[int]``. Also ``null`` inside a list or dict given to such
+  options (`#1071 <https://github.com/mauvilsa/jsonargparse/pull/1071>`__).
 - ``ActionYesNo`` options in a parser added with ``ActionParser``: the options
   shown in the help, e.g. ``--no_inner.opt``, were not recognized, while
   ``--inner.no_opt`` set ``True``, and parsing always failed when the name of
