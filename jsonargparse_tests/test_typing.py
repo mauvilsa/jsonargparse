@@ -737,6 +737,18 @@ def test_fraction(parser):
         parser.parse_args(["--fraction=one third"])
 
 
+@pytest.mark.parametrize(
+    ["value_type", "value"],
+    [(Decimal, "abc"), (Fraction, "1/0"), (timedelta, "9999999999999:0:0")],
+)
+def test_registered_type_arithmetic_error(parser, value_type, value):
+    parser.add_argument("--val", type=value_type)
+    with pytest.raises(ArgumentError, match=f"Not of type {value_type.__name__}"):
+        parser.parse_args([f"--val={value}"])
+    with pytest.raises(ArgumentError, match=f"Not of type {value_type.__name__}"):
+        parser.parse_object({"val": value})
+
+
 def test_secret_str_methods():
     value = SecretStr("secret")
     assert len(value) == 6
