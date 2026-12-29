@@ -91,6 +91,9 @@ Added
 
 Fixed
 ^^^^^
+- Dumping a value typed as ``Any`` no longer parses nested strings as other
+  types, so values such as ``"off"`` and ``"null"`` survive a print config
+  round trip.
 - Parsing a list took time quadratic in its number of items (`#975
   <https://github.com/mauvilsa/jsonargparse/pull/975>`__).
 - ``shtab`` bash completions not listing the choices on ``<TAB><TAB>`` when
