@@ -386,7 +386,8 @@ Fixed
   e.g. for ``Optional[int]``. Also ``null`` inside a list or dict given to such
   options (`#1071 <https://github.com/mauvilsa/jsonargparse/pull/1071>`__).
 - Strings inside a value of type ``Any``, e.g. ``"off"``, ``"null"`` or
-  ``"1e2"``, were parsed as other types when printing or saving a config.
+  ``"1e2"``, were parsed as other types when printing or saving a config
+  (`#1082 <https://github.com/mauvilsa/jsonargparse/pull/1082>`__).
 
 Changed
 ^^^^^^^
