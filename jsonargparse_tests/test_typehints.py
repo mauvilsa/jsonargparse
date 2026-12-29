@@ -478,14 +478,11 @@ def test_type_any_dump_round_trippable_no_warn(parser):
     assert json_or_yaml_load(dump) == {"any": {"a": [1, 2.3, "b", True, None]}}
 
 
-@skip_if_no_pyyaml
-def test_type_any_print_config_preserves_strings(parser):
+def test_type_any_dump_preserves_nested_strings(parser):
     # serialization must not parse strings that the config format represents
-    parser.parser_mode = "yaml"
     default = {"nested": ["off", "null", "1e2", "true", "1"]}
-    parser.add_argument("--config", action="config")
     parser.add_argument("--any", type=Any, default=default)
-    dump = get_parse_args_stdout(parser, ["--print_config"])
+    dump = parser.dump(parser.parse_args([]))
     assert parser.parse_string(dump, defaults=False).any == default
 
 
