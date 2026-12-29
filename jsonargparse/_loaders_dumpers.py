@@ -90,13 +90,14 @@ def get_yaml_default_loader():
     remove_implicit_resolver(DefaultLoader, "tag:yaml.org,2002:float")
 
     # The int and float regexes of PyYAML's yaml/resolver.py, kept as close to them as possible, but
-    # without YAML 1.1 sexagesimal (base 60) numbers, e.g. 10:30, which YAML 1.2 removed
+    # without YAML 1.1 sexagesimal (base 60) numbers, e.g. 10:30, which YAML 1.2 removed, and
+    # without YAML 1.1 octal numbers, e.g. 0755, which YAML 1.2 spells 0o755, so that a config
+    # value and the same value on the command line give the same number
     DefaultLoader.add_implicit_resolver(
         "tag:yaml.org,2002:int",
         re.compile(
             """^(?:
         [-+]?0b[0-1_]+
-        |[-+]?0[0-7_]+
         |[-+]?(?:0|[1-9][0-9_]*)
         |[-+]?0x[0-9a-fA-F_]+)$""",
             re.X,

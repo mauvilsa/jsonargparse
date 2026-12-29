@@ -68,6 +68,38 @@ def test_yaml_implicit_sexagesimal_disabled(parser, value):
 
 
 @skip_if_no_pyyaml
+@pytest.mark.parametrize(
+    ["value", "expected"],
+    [("0755", 755), ("01234", 1234), ("-010", -10), ("00", 0)],
+)
+def test_yaml_implicit_octal_disabled(parser, value, expected):
+    parser.add_argument("--val", type=int)
+    assert expected == parser.parse_string(f"val: {value}").val
+    assert expected == parser.parse_args([f"--val={value}"]).val
+
+
+@skip_if_no_pyyaml
+@pytest.mark.parametrize("value", ["0755", "01234", "-010", "+0755", "0_755", "00"])
+def test_yaml_implicit_octal_disabled_untyped(value):
+    assert {"val": value} == json_or_yaml_load(f"val: {value}")
+
+
+@skip_if_no_pyyaml
+@pytest.mark.parametrize("value", ["+0755", "0_755"])
+def test_yaml_implicit_octal_disabled_rejected(parser, value):
+    parser.add_argument("--val", type=int)
+    with pytest.raises(ArgumentError):
+        parser.parse_string(f"val: {value}")
+    with pytest.raises(ArgumentError):
+        parser.parse_args([f"--val={value}"])
+
+
+@skip_if_no_pyyaml
+def test_yaml_implicit_octal_disabled_key():
+    assert {"0755": "x"} == json_or_yaml_load("0755: x")
+
+
+@skip_if_no_pyyaml
 @pytest.mark.parametrize(["value", "expected"], [("-1_000", -1000), ("0x1f", 31), ("1.5e3", 1500.0), (".5", 0.5)])
 def test_yaml_implicit_numbers(parser, value, expected):
     parser.add_argument("--val", type=Union[int, float, str])
