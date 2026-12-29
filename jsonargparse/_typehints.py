@@ -1706,7 +1706,7 @@ def adapt_typehints(
         if get_registered_type(type_val) or is_subclass(type_val, Enum):
             if not serialize:  # when serializing this is done by serialize_unvalidated
                 val = adapt_typehints(val, type_val, **adapt_kwargs)
-        elif isinstance(val, str):
+        elif isinstance(val, str) and not serialize:
             with suppress(*get_loader_exceptions()):
                 val, _ = parse_value_or_config(val, enable_path=False, simple_types=True)
         val = adapt_classes_any(val, typehint, serialize, instantiate_classes, sub_add_kwargs)
@@ -1879,6 +1879,8 @@ def adapt_typehints(
 
     # List, Iterable or Sequence
     elif typehint_origin in sequence_origin_types:
+        if isinstance(prev_val, deque):
+            prev_val = list(prev_val)
         if append:
             adapt_kwargs.pop("prev_val")
             if prev_val is unset_sentinel:

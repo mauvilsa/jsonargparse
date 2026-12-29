@@ -385,6 +385,17 @@ Fixed
   ``--model.encoder.name=null``, parsed as the string ``"None"`` or rejected,
   e.g. for ``Optional[int]``. Also ``null`` inside a list or dict given to such
   options (`#1071 <https://github.com/mauvilsa/jsonargparse/pull/1071>`__).
+- Strings nested in a list or dict given to type ``Any``, e.g. ``"off"``,
+  ``"null"`` or ``"1e2"``, were parsed as other types when printing or saving a
+  config (`#1082 <https://github.com/mauvilsa/jsonargparse/pull/1082>`__).
+- Options of type ``Deque`` lost their previous items when appending, e.g.
+  ``--deque+=3``, or when setting a parameter of the last item, e.g.
+  ``--deque.param=3`` (`#1080
+  <https://github.com/mauvilsa/jsonargparse/pull/1080>`__).
+- Adding a subscripted generic dataclass, e.g. ``Data[int]``, to a parser failed
+  with ``AttributeError: __dataclass_fields__`` when one of its fields had a
+  ``default_factory`` (`#1078
+  <https://github.com/mauvilsa/jsonargparse/pull/1078>`__).
 - Dumping the value of a ``Literal`` that is an enum member, e.g.
   ``Literal[Color.RED]``, failed as not serializable. The same for bytes when
   dumping as JSON (`#1075
