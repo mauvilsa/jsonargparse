@@ -379,7 +379,7 @@ def _find_position(source, cache: dict) -> tuple[int, int, str] | None:
 
     if source.line is not None:
         if id(source.origin) not in cache:
-            cache[id(source.origin)] = ({}, source.origin.read_text().splitlines())
+            cache[id(source.origin)] = ({}, source.origin.read_text().removeprefix("\ufeff").splitlines())
         return source.line, 0, cache[id(source.origin)][1][source.line - 1].rstrip()
     if source.key is None or get_config_mode(source.origin, source.mode) not in line_number_modes:
         return None
