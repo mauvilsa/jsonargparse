@@ -112,6 +112,85 @@ def test_init_defaults_override_preserve_required(tmp_cwd):
     assert instance.param2 == 2
 
 
+def test_init_defaults_override_with_keyword_and_positional_only(tmp_cwd, subtests):
+    config_path = tmp_cwd / "config.yaml"
+    config_path.write_text(json_or_yaml_dump({"x": 10}))
+
+    with subtests.test("required keyword-only parameter"):
+
+        class RequiredKeywordOnly(FromConfigMixin):
+            __from_config_init_defaults__ = config_path
+
+            def __init__(self, x: int = 1, y: int = 2, *, z: int):
+                self.x = x
+                self.y = y
+                self.z = z
+
+        params = inspect.signature(RequiredKeywordOnly.__init__).parameters
+        assert params["x"].default == 10
+        assert params["y"].default == 2
+        assert params["z"].default is inspect.Parameter.empty
+
+        instance = RequiredKeywordOnly(z=3)
+        assert (instance.x, instance.y, instance.z) == (10, 2, 3)
+
+    with subtests.test("required positional-only parameter"):
+
+        class RequiredPositionalOnly(FromConfigMixin):
+            __from_config_init_defaults__ = config_path
+
+            def __init__(self, a: int, /, x: int = 1, y: int = 2):
+                self.a = a
+                self.x = x
+                self.y = y
+
+        params = inspect.signature(RequiredPositionalOnly.__init__).parameters
+        assert params["a"].default is inspect.Parameter.empty
+        assert params["x"].default == 10
+        assert params["y"].default == 2
+
+        instance = RequiredPositionalOnly(0)
+        assert (instance.a, instance.x, instance.y) == (0, 10, 2)
+
+    with subtests.test("optional positional-only and required keyword-only parameters"):
+
+        class OptionalPositionalAndRequiredKeywordOnly(FromConfigMixin):
+            __from_config_init_defaults__ = config_path
+
+            def __init__(self, a: int = 0, /, x: int = 1, y: int = 2, *, z: int, w: int):
+                self.a = a
+                self.x = x
+                self.y = y
+                self.z = z
+                self.w = w
+
+        params = inspect.signature(OptionalPositionalAndRequiredKeywordOnly.__init__).parameters
+        assert params["a"].default == 0
+        assert params["x"].default == 10
+        assert params["y"].default == 2
+        assert params["z"].default is inspect.Parameter.empty
+        assert params["w"].default is inspect.Parameter.empty
+
+        instance = OptionalPositionalAndRequiredKeywordOnly(z=3, w=4)
+        assert (instance.a, instance.x, instance.y, instance.z, instance.w) == (0, 10, 2, 3, 4)
+
+    with subtests.test("positional-only self"):
+
+        class PositionalOnlySelf(FromConfigMixin):
+            __from_config_init_defaults__ = config_path
+
+            def __init__(self, /, x: int = 1, y: int = 2):
+                self.x = x
+                self.y = y
+
+        params = inspect.signature(PositionalOnlySelf.__init__).parameters
+        assert params["x"].default == 10
+        assert params["y"].default == 2
+
+        instance = PositionalOnlySelf()
+        assert (instance.x, instance.y) == (10, 2)
+
+
 def test_init_defaults_override_required_not_allowed(tmp_cwd):
     config_path = tmp_cwd / "config.yaml"
     config_path.write_text(json_or_yaml_dump({"param1": 2}))
