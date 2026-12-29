@@ -108,19 +108,24 @@ jobs:
 
   macos:
     runs-on: macos-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        python: ["3.12", "3.14"]
+    env:
+      # Install into virtual environments instead of the system python
+      UV_SYSTEM_PYTHON: 0
+      # Make tox use the pythons installed by uv instead of the runner's
+      UV_PYTHON_PREFERENCE: only-managed
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97  # v7.0.0
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884  # v10.3.0
         with:
-          python-version: ${{ matrix.python }}
-      - run: pip install --require-hashes -r .github/workflows/tox.lock
-      - run: tox -e py-all-extras
+          enable-cache: true
+          cache-suffix: macos
+          cache-dependency-glob: pyproject.toml
+      - run: uv python install 3.12 3.14
+      - run: uv venv --python 3.12
+      - run: uv pip install --require-hashes -r .github/workflows/tox.lock
+      - run: .venv/bin/tox --skip-missing-interpreters false -e py312-all-extras,py314-all-extras
 
   omegaconf:
     runs-on: ubuntu-latest
