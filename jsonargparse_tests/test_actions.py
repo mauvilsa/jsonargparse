@@ -217,6 +217,23 @@ def test_yes_no_action_move_to_subparser(parser, subparser):
     assert parser.parse_args([]) == Namespace(subparser=Namespace(g=Namespace(key=False)))
 
 
+@pytest.mark.parametrize("prefix", ["inner", "inner-dash"])
+def test_yes_no_action_in_action_parser_options(parser, subparser, prefix):
+    subparser.add_argument("--a", "--alias", action=ActionYesNo)
+    subparser.add_argument("--with-b", action=ActionYesNo(yes_prefix="with-", no_prefix="without-"))
+    parser.add_argument(f"--{prefix}", action=ActionParser(parser=subparser))
+    help_str = get_parser_help(parser)
+    assert f"--{prefix}.a, --{prefix}.alias, --no_{prefix}.a" in help_str
+    assert f"--with-{prefix}.b, --without-{prefix}.b" in help_str
+
+    key = prefix.replace("-", "_")
+    assert parser.parse_args([])[key] == Namespace(a=False, with_b=False)
+    assert parser.parse_args([f"--{prefix}.a", f"--with-{prefix}.b"])[key] == Namespace(a=True, with_b=True)
+    assert parser.parse_args([f"--{prefix}.alias"])[key].a is True
+    cfg = parser.parse_args([f"--{prefix}.a", f"--no_{prefix}.a", f"--with-{prefix}.b", f"--without-{prefix}.b"])
+    assert cfg[key] == Namespace(a=False, with_b=False)
+
+
 # ActionParser tests
 
 

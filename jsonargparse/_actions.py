@@ -542,15 +542,14 @@ class ActionYesNo(Action):
             setattr(args[1], self.dest, value)
         return None
 
+    def _add_option_string_prefix(self, prefix, key):
+        is_no_option = self._no_prefix is not None and key == self.option_strings[-1]
+        opt_prefix = self._no_prefix if is_no_option else self._yes_prefix
+        return re.sub(f"^--({opt_prefix})?", rf"--\g<1>{prefix}.", key)
+
     def _add_dest_prefix(self, prefix):
-        self.dest = prefix + "." + self.dest
-        self.option_strings[0] = re.sub(
-            "^--" + self._yes_prefix, "--" + self._yes_prefix + prefix + ".", self.option_strings[0]
-        )
-        if self._no_prefix is not None:
-            self.option_strings[-1] = re.sub(
-                "^--" + self._no_prefix, "--" + self._no_prefix + prefix + ".", self.option_strings[-1]
-            )
+        self.dest = prefix.replace("-", "_") + "." + self.dest
+        self.option_strings = [self._add_option_string_prefix(prefix, key) for key in self.option_strings]
 
     def _check_type(self, value):
         return ActionYesNo._boolean_type(value)
@@ -606,12 +605,14 @@ class ActionParser:
             raise ValueError(f"ActionParser only accepts a single optional key but got {args}")
         prefix = args[0][2:]
 
-        def add_prefix(key):
+        def add_prefix(key, action):
+            if isinstance(action, ActionYesNo):
+                return action._add_option_string_prefix(prefix, key)
             return re.sub("^--", "--" + prefix + ".", key)
 
         option_string_actions = {}
         for key, action in filter_non_parsing_actions(subparser._option_string_actions).items():
-            option_string_actions[add_prefix(key)] = action
+            option_string_actions[add_prefix(key, action)] = action
 
         isect = set(option_string_actions).intersection(set(parser._option_string_actions))
         if len(isect) > 0:
@@ -624,7 +625,7 @@ class ActionParser:
                 action._add_dest_prefix(prefix)
             else:
                 action.dest = dest + "." + action.dest
-                action.option_strings = [add_prefix(key) for key in action.option_strings]
+                action.option_strings = [add_prefix(key, action) for key in action.option_strings]
             actions.append(action)
 
         base_action_group = subparser._action_groups[1]

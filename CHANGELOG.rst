@@ -396,6 +396,11 @@ Fixed
   with ``AttributeError: __dataclass_fields__`` when one of its fields had a
   ``default_factory`` (`#1078
   <https://github.com/mauvilsa/jsonargparse/pull/1078>`__).
+- ``ActionYesNo`` options in a parser added with ``ActionParser``: the options
+  shown in the help, e.g. ``--no_inner.opt``, were not recognized, while
+  ``--inner.no_opt`` set ``True``, and parsing always failed when the name of
+  the ``ActionParser`` option had a dash (`#1074
+  <https://github.com/mauvilsa/jsonargparse/pull/1074>`__).
 
 Changed
 ^^^^^^^
