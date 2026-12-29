@@ -478,6 +478,14 @@ def test_type_any_dump_round_trippable_no_warn(parser):
     assert json_or_yaml_load(dump) == {"any": {"a": [1, 2.3, "b", True, None]}}
 
 
+def test_type_any_dump_preserves_nested_strings(parser):
+    # serialization must not parse strings that the config format represents
+    default = {"nested": ["off", "null", "1e2", "true", "1"]}
+    parser.add_argument("--any", type=Any, default=default)
+    dump = parser.dump(parser.parse_args([]))
+    assert parser.parse_string(dump, defaults=False).any == default
+
+
 def test_type_any_dump_does_not_modify_config(parser):
     # serializing must not replace the items of the containers that the value is made of
     default = ({"a": {1}},)
