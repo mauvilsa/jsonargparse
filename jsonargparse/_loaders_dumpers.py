@@ -162,7 +162,8 @@ def yaml_load(stream):
     if "*" in stream:  # only with aliases
         check_yaml_aliases(value)
     if isinstance(value, dict) and value and all(v is None for v in value.values()):
-        if len(value) == 1 and stream.strip() == next(iter(value)) + ":":
+        key = next(iter(value))
+        if len(value) == 1 and isinstance(key, str) and stream.strip() == key + ":":
             value = stream
         else:
             keys = set(stream.strip(" {}").replace(" ", "").split(","))

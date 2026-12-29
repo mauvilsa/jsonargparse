@@ -61,6 +61,26 @@ def test_yaml_implicit_null_disabled(parser):
 
 
 @skip_if_no_pyyaml
+@pytest.mark.parametrize(
+    ["value", "expected"],
+    [
+        ("1: null", {1: None}),
+        ("1:", {1: None}),
+        ("true: null", {True: None}),
+        ("false:", {False: None}),
+        ("null: null", {None: None}),
+        ("1.5: null", {1.5: None}),
+        ("{1}", {1: None}),
+    ],
+)
+def test_yaml_single_non_string_key_with_null_value(parser, value, expected):
+    parser.add_argument("--val", type=dict)
+    val = parser.parse_args([f"--val={value}"]).val
+    assert val == expected
+    assert type(next(iter(val))) is type(next(iter(expected)))
+
+
+@skip_if_no_pyyaml
 @pytest.mark.parametrize("value", ["10:30", "-1:30:00", "10:30:00.5"])
 def test_yaml_implicit_sexagesimal_disabled(parser, value):
     parser.add_argument("--val", type=Union[int, float, str])

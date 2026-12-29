@@ -12,6 +12,17 @@ The semantic versioning only considers the public API as described in
 paths are considered internals and can change in minor and patch releases.
 
 
+v5.0.1 (unreleased)
+-------------------
+
+Fixed
+^^^^^
+- Loading a single-entry YAML mapping with a non-string key and a ``null``
+  value, e.g. ``404: null``, ``true: null`` or ``null: null``, failed with a
+  ``TypeError`` instead of returning the mapping (`#1084
+  <https://github.com/mauvilsa/jsonargparse/pull/1084>`__).
+
+
 v5.0.0 (2026-12-31)
 -------------------
 
