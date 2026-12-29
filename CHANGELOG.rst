@@ -392,6 +392,10 @@ Fixed
   ``--deque+=3``, or when setting a parameter of the last item, e.g.
   ``--deque.param=3`` (`#1080
   <https://github.com/mauvilsa/jsonargparse/pull/1080>`__).
+- Adding a subscripted generic dataclass, e.g. ``Data[int]``, to a parser failed
+  with ``AttributeError: __dataclass_fields__`` when one of its fields had a
+  ``default_factory`` (`#1078
+  <https://github.com/mauvilsa/jsonargparse/pull/1078>`__).
 
 Changed
 ^^^^^^^
