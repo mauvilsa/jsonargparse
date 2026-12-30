@@ -112,6 +112,20 @@ def test_init_defaults_override_preserve_required(tmp_cwd):
     assert instance.param2 == 2
 
 
+def test_init_defaults_override_preserve_required_positional_and_keyword_only(tmp_cwd):
+    config_path = tmp_cwd / "config.yaml"
+    config_path.write_text(json_or_yaml_dump({"param2": 20}))
+
+    class DefaultsOverrideRequiredKinds(FromConfigMixin):
+        __from_config_init_defaults__ = config_path
+
+        def __init__(self, param1: int, /, param2: int = 2, param3: int = 3, *, param4: int):
+            self.params = (param1, param2, param3, param4)
+
+    instance = DefaultsOverrideRequiredKinds(1, param4=4)
+    assert instance.params == (1, 20, 3, 4)
+
+
 def test_init_defaults_override_required_not_allowed(tmp_cwd):
     config_path = tmp_cwd / "config.yaml"
     config_path.write_text(json_or_yaml_dump({"param1": 2}))

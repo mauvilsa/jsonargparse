@@ -14,6 +14,7 @@ __all__ = ["FromConfigMixin"]
 
 T = TypeVar("T")
 OVERRIDE_KINDS = {inspect.Parameter.KEYWORD_ONLY, inspect.Parameter.POSITIONAL_OR_KEYWORD}
+POSITIONAL_KINDS = {inspect.Parameter.POSITIONAL_ONLY, inspect.Parameter.POSITIONAL_OR_KEYWORD}
 
 
 class FromConfigMixin:
@@ -110,7 +111,7 @@ def _override_init_defaults_this_class(cls: type[T], defaults: dict) -> None:
             if param.kind == inspect.Parameter.KEYWORD_ONLY:
                 cls.__init__.__kwdefaults__[name] = default  # type: ignore[index]
             else:
-                required = [p for p in params.values() if p.kind in OVERRIDE_KINDS and p.default == inspect._empty]
+                required = [p for p in params.values() if p.kind in POSITIONAL_KINDS and p.default == inspect._empty]
                 index = list(params).index(name) - len(required)
                 aux = cls.__init__.__defaults__ or ()
                 cls.__init__.__defaults__ = aux[:index] + (default,) + aux[index + 1 :]
