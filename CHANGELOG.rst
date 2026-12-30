@@ -399,9 +399,10 @@ Fixed
   with ``AttributeError: __dataclass_fields__`` when one of its fields had a
   ``default_factory`` (`#1078
   <https://github.com/mauvilsa/jsonargparse/pull/1078>`__).
-- Overriding ``__init__`` defaults via ``FromConfigMixin`` and
-  ``__from_config_init_defaults__`` corrupted ``__defaults__`` when ``__init__``
-  had required keyword-only or positional-only parameters (`#1085
+- ``FromConfigMixin`` classes with ``__from_config_init_defaults__`` getting
+  wrong ``__init__`` defaults, or parameters with a default becoming required,
+  when ``__init__`` had required keyword-only or positional-only parameters
+  (`#1085
   <https://github.com/mauvilsa/jsonargparse/pull/1085>`__).
 
 Changed
