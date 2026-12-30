@@ -251,8 +251,17 @@ def parse_docstring(component, params=False, logger=None):
     partial_method = get_partial_method(component)
     if partial_method:
         component = partial_method.func  # documented by the function that it binds
+    attribute_docstrings = params and options["attribute_docstrings"]
+    if hasattr(dp, "try_parse"):  # docstring-parser>=1, keeps what is possible to parse
+        result = dp.try_parse(component.__doc__, style=options["style"])
+        if result.problems and logger:
+            problems = "; ".join(f"line {p.line}: {p.message}" for p in result.problems)
+            logger.debug(f"Failed parsing docstring for {component}: {problems}")
+        if attribute_docstrings and inspect.isclass(component):
+            dp.attrdoc.add_attribute_docstrings(component, result.docstring)
+        return result.docstring
     try:
-        if params and options["attribute_docstrings"]:
+        if attribute_docstrings:
             return dp.parse_from_object(component, style=options["style"])
         else:
             return dp.parse(component.__doc__, style=options["style"])
@@ -335,7 +344,8 @@ def parse_docs(component, parent, logger):
             docs.update(get_attribute_doc_comments(src, logger))
         doc = parse_docstring(src, params=True, logger=logger) if docstring_parser_support else None
         if doc:
-            for param in doc.params:
+            # in docstring-parser>=1 attributes are not in params, and params take precedence
+            for param in getattr(doc, "attrs", []) + doc.params:
                 if param.description:
                     docs[param.arg_name] = param.description
     return docs

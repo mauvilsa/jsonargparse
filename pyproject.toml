@@ -219,7 +219,7 @@ Villegas = "Villegas"
 [tool.tox]
 legacy_tox_ini = """
 [tox]
-envlist = py{310,311,312,313,314,315}-{all-extras,no-extras,argparse},omegaconf,pydantic-v1,without-future-annotations
+envlist = py{310,311,312,313,314,315}-{all-extras,no-extras,argparse},omegaconf,docstring-parser-v1,pydantic-v1,without-future-annotations
 skip_missing_interpreters = true
 
 [testenv]
@@ -255,6 +255,12 @@ changedir = jsonargparse_tests
 setenv =
     {[testenv]setenv}
     JSONARGPARSE_OMEGACONF_FULL_TEST = true
+commands =
+    python -m pytest {posargs}
+
+[testenv:docstring-parser-v1]
+extras = test,coverage,all
+deps = docstring-parser>=1.0.0a1
 commands =
     python -m pytest {posargs}
 

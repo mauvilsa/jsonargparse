@@ -28,9 +28,12 @@ from jsonargparse._optionals import (
     url_support,
 )
 
+docstring_parser_v1 = False
 if docstring_parser_support:
+    import docstring_parser
     from docstring_parser import DocstringStyle
 
+    docstring_parser_v1 = hasattr(docstring_parser, "try_parse")
     set_parsing_settings(docstring_parse_style=DocstringStyle.GOOGLE)
 
 
