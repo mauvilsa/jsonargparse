@@ -88,6 +88,9 @@ Added
   class attributes from Sphinx style ``#:`` comments, which doesn't require
   ``docstring-parser`` (`#1032
   <https://github.com/mauvilsa/jsonargparse/pull/1032>`__).
+- Support for ``docstring-parser`` 1.0, with which a malformed part of a
+  docstring no longer discards the descriptions in the rest of it (`#1090
+  <https://github.com/mauvilsa/jsonargparse/pull/1090>`__).
 
 Fixed
 ^^^^^

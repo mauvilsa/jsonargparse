@@ -30,6 +30,7 @@ from jsonargparse.typing import PositiveFloat, PositiveInt, restricted_number_ty
 from jsonargparse_tests.conftest import (
     Doc,
     capture_logs,
+    docstring_parser_v1,
     get_parse_args_stdout,
     get_parser_help,
     json_or_yaml_load,
@@ -440,6 +441,59 @@ def test_attribute_docstrings(parser):
     help_str = get_parser_help(parser)
     assert "attr_str description (type: str, default: a)" in help_str
     assert "attr_int description (type: int, default: 1)" in help_str
+
+
+@dataclasses.dataclass
+class WithAttrDocsAndArgs:
+    """Short description.
+
+    Args:
+        both: from args
+
+    Attributes:
+        section: from attributes section
+    """
+
+    both: int = 1
+    "from attribute docstring"
+    section: int = 2
+
+
+@skip_if_docstring_parser_unavailable
+@patch.dict("jsonargparse._optionals._docstring_parse_options")
+def test_attribute_docstrings_args_precedence(parser):
+    set_parsing_settings(docstring_parse_attribute_docstrings=True)
+    parser.add_class_arguments(WithAttrDocsAndArgs)
+    help_str = get_parser_help(parser)
+    assert "from args (type: int, default: 1)" in help_str
+    assert "from attributes section (type: int, default: 2)" in help_str
+
+
+@dataclasses.dataclass
+class WithAttrDocsMalformed:
+    """Short description.
+
+    Args:
+        malformed without a colon
+        valid: valid description
+    """
+
+    malformed: int = 1
+    valid: int = 2
+    attr: int = 3
+    "attr description"
+
+
+@skip_if_docstring_parser_unavailable
+@patch.dict("jsonargparse._optionals._docstring_parse_options")
+def test_attribute_docstrings_parse_fail(parser):
+    set_parsing_settings(docstring_parse_attribute_docstrings=True)
+    parser.add_class_arguments(WithAttrDocsMalformed)
+    help_str = get_parser_help(parser)
+    assert "--malformed MALFORMED" in help_str
+    # docstring-parser>=1 keeps what is possible to parse
+    assert ("valid description" in help_str) is docstring_parser_v1
+    assert ("attr description" in help_str) is docstring_parser_v1
 
 
 if annotated:

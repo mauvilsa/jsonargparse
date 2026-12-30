@@ -17,6 +17,7 @@ from jsonargparse._namespace import Namespace
 from jsonargparse._optionals import docstring_parser_support
 from jsonargparse.typing import final
 from jsonargparse_tests.conftest import (
+    docstring_parser_v1,
     json_or_yaml_dump,
     json_or_yaml_load,
     skip_if_docstring_parser_unavailable,
@@ -267,14 +268,20 @@ def test_single_class_main_help_return_instance():
     assert "method1" not in out
 
 
+class MalformedMethodDocstring:
+    def method1(self, m1: int):
+        """Description of method1
+
+        Args:
+            m1 without a colon
+        """
+
+
 @skip_if_docstring_parser_unavailable
 def test_single_class_help_docstring_parse_error():
-    with patch("docstring_parser.parse") as docstring_parse:
-        from docstring_parser import ParseError
-
-        docstring_parse.side_effect = ParseError
-        out = get_cli_stdout(Class1, args=["x", "method1", "--help"])
-        assert "Description of method1" not in out
+    out = get_cli_stdout(MalformedMethodDocstring, args=["method1", "--help"])
+    assert "m1" in out
+    assert ("Description of method1" in out) is docstring_parser_v1
 
 
 def test_single_class_print_config_after_subcommand():

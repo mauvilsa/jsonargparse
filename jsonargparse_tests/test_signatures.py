@@ -8,7 +8,6 @@ import pickle
 import sys
 from pathlib import Path
 from typing import Annotated, Any, Callable, Dict, Generic, List, NamedTuple, Optional, Tuple, TypedDict, TypeVar, Union
-from unittest.mock import patch
 
 import pytest
 
@@ -28,6 +27,7 @@ from jsonargparse._util import NoneType
 from jsonargparse_tests.conftest import (
     Doc,
     capture_logs,
+    docstring_parser_v1,
     get_parse_args_stdout,
     get_parser_help,
     json_or_yaml_dump,
@@ -484,27 +484,37 @@ def test_add_class_group_config_not_found(parser, tmp_cwd):
         parser.parse_args(["--a=does_not_exist.yaml"])
 
 
-class WithDocstring:
-    def __init__(self, a1: int = 1):
-        """
+class WithMalformedDocstring:
+    def __init__(self, a1: int = 1, a2: int = 2):
+        """Short description.
+
         Args:
-            a1: a1 description
+            a1 without a colon
+            a2: a2 description
+
+        Raises:
+            ValueError without a colon
+            TypeError: when the type is wrong
         """
 
 
 @skip_if_docstring_parser_unavailable
 def test_add_class_docstring_parse_fail(parser, logger):
-    from docstring_parser import ParseError
-
     parser.logger = logger
     with capture_logs(logger) as logs:
-        with patch("docstring_parser.parse", side_effect=ParseError):
-            parser.add_class_arguments(WithDocstring)
+        parser.add_class_arguments(WithMalformedDocstring)
 
     assert "Failed parsing docstring" in logs.getvalue()
+    assert "Expected a colon in 'a1 without a colon'" in logs.getvalue()
+    if docstring_parser_v1:  # logs all problems, not only the first one
+        assert "line 4: Expected a colon in 'a1 without a colon'" in logs.getvalue()
+        assert "line 8: Expected a colon in 'ValueError without a colon'" in logs.getvalue()
     help_str = get_parser_help(parser)
     assert "--a1 A1" in help_str
-    assert "a1 description" not in help_str
+    assert "a1 without a colon" not in help_str
+    assert "--a2 A2" in help_str
+    # docstring-parser>=1 keeps what is possible to parse
+    assert ("a2 description" in help_str) is docstring_parser_v1
 
 
 class WithDocstringBase:
