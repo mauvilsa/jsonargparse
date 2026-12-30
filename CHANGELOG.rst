@@ -354,6 +354,10 @@ Fixed
 - A dataclass or pydantic instance given as default with a tuple or dict of
   instances in a field was dumped as ``Unable to serialize instance`` (`#1062
   <https://github.com/mauvilsa/jsonargparse/pull/1062>`__).
+- Dataclass, pydantic and attrs instances in a list, tuple or dict given as
+  default, e.g. from a ``default_factory``, were dumped as ``Unable to serialize
+  instance``, giving a config that failed to parse (`#NNNN
+  <https://github.com/mauvilsa/jsonargparse/pull/NNNN>`__).
 - A value given to a type that accepts sub-configs and strings, e.g.
   ``Union[MyClass, str]``, became the content of the file it named when this
   was a plain text file, instead of keeping the path (`#1064
