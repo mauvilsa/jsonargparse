@@ -14,6 +14,7 @@ import uuid
 from abc import ABC, abstractmethod
 from collections import ChainMap, Counter, OrderedDict, abc, deque, namedtuple
 from contextlib import contextmanager
+from copy import deepcopy
 from dataclasses import dataclass, field
 from datetime import date
 from enum import Enum
@@ -1324,6 +1325,31 @@ def test_dict_int_keys(parser):
     assert cfg["d"] == parser.parse_args(["--cfg", json.dumps(cfg)]).d
     with pytest.raises(ArgumentError, match=r"invalid literal for int\(\) with base 10: 'a'"):
         parser.parse_args(['--cfg={"d": {"a": "b"}}'])
+
+
+class TypedDictWithEnum(TypedDict):
+    enum: EnumABC
+
+
+@pytest.mark.parametrize(
+    ["typehint", "value"],
+    [
+        (List[EnumABC], ["A", "B"]),
+        (Dict[str, EnumABC], {"k": "A"}),
+        (Dict[str, List[EnumABC]], {"k": ["A"]}),
+        (Optional[List[EnumABC]], ["A"]),
+        (TypedDictWithEnum, {"enum": "A"}),
+        (List[calendar.Calendar], [{"class_path": "calendar.Calendar", "init_args": {"firstweekday": 3}}]),
+    ],
+)
+@pytest.mark.parametrize("config_type", [dict, Namespace])
+def test_parse_object_given_containers_not_modified(parser, typehint, value, config_type):
+    parser.add_argument("--val", type=typehint)
+    config = config_type(val=value)
+    expected = deepcopy(config)
+    cfg = parser.parse_object(config)
+    assert cfg.val != expected["val"]
+    assert config == expected
 
 
 def test_dict_union(parser, tmp_cwd):

@@ -656,7 +656,8 @@ class ArgumentParser(ActionsContainer, argparse.ArgumentParser):
 
             cfg = self._apply_actions(cfg, skip_fn=skip_fn)
             with parser_context(load_value_mode=self.parser_mode):
-                cfg_apply = self._apply_actions(resolve_config_includes(obj), prev_cfg=cfg, skip_fn=skip_fn)
+                obj_copy = recreate_branches(obj)  # parsing modifies nested values, and obj belongs to the caller
+                cfg_apply = self._apply_actions(resolve_config_includes(obj_copy), prev_cfg=cfg, skip_fn=skip_fn)
             cfg = merge_config(self, cfg_apply, cfg)
 
             parsed_cfg = self._parse_common(
