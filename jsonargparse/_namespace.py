@@ -1,7 +1,7 @@
 """Classes and functions related to namespace objects."""
 
 import argparse
-from collections import OrderedDict
+from collections import deque
 from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
@@ -87,7 +87,7 @@ def recreate_branches(data, skip_keys=None):
 
 def _recreate_branches(data, skip_keys):
     new_data = data
-    if isinstance(data, (Namespace, dict)) and not isinstance(data, OrderedDict):
+    if isinstance(data, (Namespace, dict)):
         new_data = type(data)()
         for key, val in (data.__dict__ if isinstance(data, Namespace) else data).items():
             if skip_keys is None or key not in skip_keys:
@@ -98,6 +98,12 @@ def _recreate_branches(data, skip_keys):
         mark_prior_init_args(new_data, get_prior_init_args_mark(data))
     elif isinstance(data, list):
         new_data = [_recreate_branches(v, skip_keys) for v in data]
+    elif type(data) is tuple:
+        new_data = tuple(_recreate_branches(v, skip_keys) for v in data)
+    elif isinstance(data, tuple) and hasattr(data, "_make"):  # namedtuple
+        new_data = data._make(_recreate_branches(v, skip_keys) for v in data)
+    elif type(data) is deque:
+        new_data = deque((_recreate_branches(v, skip_keys) for v in data), data.maxlen)
     return new_data
 
 

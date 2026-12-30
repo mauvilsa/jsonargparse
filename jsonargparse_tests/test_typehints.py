@@ -1331,6 +1331,10 @@ class TypedDictWithEnum(TypedDict):
     enum: EnumABC
 
 
+class NamedTupleWithEnums(NamedTuple):
+    enums: List[EnumABC]
+
+
 @pytest.mark.parametrize(
     ["typehint", "value"],
     [
@@ -1340,6 +1344,10 @@ class TypedDictWithEnum(TypedDict):
         (Optional[List[EnumABC]], ["A"]),
         (TypedDictWithEnum, {"enum": "A"}),
         (List[calendar.Calendar], [{"class_path": "calendar.Calendar", "init_args": {"firstweekday": 3}}]),
+        (Tuple[List[EnumABC]], (["A"],)),
+        (NamedTupleWithEnums, NamedTupleWithEnums(["A"])),
+        (Deque[List[EnumABC]], deque([["A"]])),
+        (Dict[str, EnumABC], OrderedDict(k="A")),
     ],
 )
 @pytest.mark.parametrize("config_type", [dict, Namespace])
