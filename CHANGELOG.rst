@@ -367,9 +367,11 @@ Fixed
   unsupported in e.g. ``Optional``, and in signatures accepted any value.
   Without subscript, a ``MappingProxyType`` instance as default was rejected
   (`#1065 <https://github.com/mauvilsa/jsonargparse/pull/1065>`__).
-- Config files saved as UTF-8 with a byte order mark, as some Windows editors
-  do, failed to parse with ``parser_mode`` ``"json"`` or ``"toml"`` (`#1066
-  <https://github.com/mauvilsa/jsonargparse/pull/1066>`__).
+- Files saved as UTF-8 with a byte order mark, as some Windows editors do,
+  failed to parse for configs with ``parser_mode`` ``"json"`` or ``"toml"``, and
+  for lists of paths (`#1066
+  <https://github.com/mauvilsa/jsonargparse/pull/1066>`__, `#1068
+  <https://github.com/mauvilsa/jsonargparse/pull/1068>`__).
 - Options with type ``float`` rejected ``inf``, ``infinity`` and ``nan``, which
   argparse accepts. As a consequence, ``Union[float, str]`` now gives a float
   for these values (`#1067
@@ -385,7 +387,18 @@ Fixed
   options (`#1071 <https://github.com/mauvilsa/jsonargparse/pull/1071>`__).
 - Options of type ``Type[...]``, including lists of them, failed with a
   traceback instead of a parsing error for an import path whose module or
-  attribute does not exist.
+  attribute does not exist (`#1081 <https://github.com/mauvilsa/jsonargparse/pull/1081>`__).
+- Strings nested in a list or dict given to type ``Any``, e.g. ``"off"``,
+  ``"null"`` or ``"1e2"``, were parsed as other types when printing or saving a
+  config (`#1082 <https://github.com/mauvilsa/jsonargparse/pull/1082>`__).
+- Options of type ``Deque`` lost their previous items when appending, e.g.
+  ``--deque+=3``, or when setting a parameter of the last item, e.g.
+  ``--deque.param=3`` (`#1080
+  <https://github.com/mauvilsa/jsonargparse/pull/1080>`__).
+- Adding a subscripted generic dataclass, e.g. ``Data[int]``, to a parser failed
+  with ``AttributeError: __dataclass_fields__`` when one of its fields had a
+  ``default_factory`` (`#1078
+  <https://github.com/mauvilsa/jsonargparse/pull/1078>`__).
 
 Changed
 ^^^^^^^

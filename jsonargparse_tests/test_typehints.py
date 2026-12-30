@@ -478,6 +478,14 @@ def test_type_any_dump_round_trippable_no_warn(parser):
     assert json_or_yaml_load(dump) == {"any": {"a": [1, 2.3, "b", True, None]}}
 
 
+def test_type_any_dump_preserves_nested_strings(parser):
+    # serialization must not parse strings that the config format represents
+    default = {"nested": ["off", "null", "1e2", "true", "1"]}
+    parser.add_argument("--any", type=Any, default=default)
+    dump = parser.dump(parser.parse_args([]))
+    assert parser.parse_string(dump, defaults=False).any == default
+
+
 def test_type_any_dump_does_not_modify_config(parser):
     # serializing must not replace the items of the containers that the value is made of
     default = ({"a": {1}},)
@@ -1033,6 +1041,33 @@ def test_deque(parser):
     assert isinstance(cfg.deque, deque)
     assert deque([1, 2]) == cfg.deque
     assert parser.dump(cfg, format="json_compact") == '{"deque":[1,2]}'
+
+
+@pytest.mark.parametrize(
+    "default, args",
+    [
+        (deque(), ["--deque=[1, 2]", "--deque+=3"]),
+        (deque(), ["--deque+=1", "--deque+=[2, 3]"]),
+        (deque([1, 2]), ["--deque+=3"]),
+    ],
+)
+def test_deque_append(parser, default, args):
+    parser.add_argument("--deque", type=Deque[int], default=default)
+    cfg = parser.parse_args(args)
+    assert cfg.deque == deque([1, 2, 3])
+
+
+@dataclass
+class DequeItem:
+    p: int = 0
+    q: int = 0
+
+
+def test_deque_append_nested(parser):
+    parser.add_argument("--deque", type=Deque[DequeItem])
+    cfg = parser.parse_args(['--deque=[{"p": 1}]', '--deque+={"p": 2}', "--deque.q=3"])
+    init = parser.instantiate(cfg)
+    assert init.deque == deque([DequeItem(p=1), DequeItem(p=2, q=3)])
 
 
 def test_list_dump(parser):
