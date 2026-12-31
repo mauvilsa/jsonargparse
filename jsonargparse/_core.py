@@ -38,6 +38,7 @@ from ._common import (
     lenient_check,
     parent_parser,
     parser_context,
+    parsing_defaults,
     supports_optionals_as_positionals,
     validate_default,
 )
@@ -322,16 +323,6 @@ def subcommands_propagated_property(name: str) -> property:
                 setattr(subparser, name, value)
 
     return property(fget, fset)
-
-
-def _is_blank_config(content: str, path: str) -> bool:
-    """Whether a config has no content, i.e. it is empty, only whitespace, or only comments."""
-    if not content.strip():
-        return True
-    try:
-        return load_config_value(content, path, path=path) is None
-    except get_loader_exceptions():
-        return False
 
 
 class ArgumentParser(ActionsContainer, argparse.ArgumentParser):
@@ -887,6 +878,8 @@ class ArgumentParser(ActionsContainer, argparse.ArgumentParser):
             cfg_dict = load_config_value(content, path, path=path, ext_vars=ext_vars)
         except get_loader_exceptions() as ex:
             raise TypeError(f"Problems parsing config:\n{indent_text(str(ex))}") from ex
+        if cfg_dict is None and parsing_defaults.get():
+            cfg_dict = {}  # only comments
         if not isinstance(cfg_dict, dict):
             raise TypeError(f"Expected config to be a mapping, but got a value of type {type(cfg_dict).__name__}")
         if selector is not None:
@@ -1258,7 +1251,7 @@ class ArgumentParser(ActionsContainer, argparse.ArgumentParser):
                     parser_context(parent_parser=self, parsing_defaults=True),
                 ):
                     default_config_file_content = default_config_file.read_text()
-                    if _is_blank_config(default_config_file_content, os.path.basename(default_config_file)):
+                    if not default_config_file_content.strip():
                         continue
                     source = ValueSource(
                         "default config file", default_config_file, self.parser_mode, selector=selector

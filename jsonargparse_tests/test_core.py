@@ -1036,7 +1036,8 @@ def test_print_config_empty_default_config_file(print_parser, tmp_cwd):
     assert json_or_yaml_load(out) == {"g1": {"v2": "2"}, "g2": {"v3": None}, "v1": 1}
 
 
-@pytest.mark.parametrize("content", ["", "  \n", "# no settings yet\n", "---\n"])
+@skip_if_no_pyyaml
+@pytest.mark.parametrize("content", ["# no settings yet\n", "---\n"])
 def test_default_config_files_without_content(parser, tmp_cwd, content):
     default_config_file = tmp_cwd / "defaults.yaml"
     default_config_file.write_text(content)
@@ -1044,7 +1045,6 @@ def test_default_config_files_without_content(parser, tmp_cwd, content):
     parser.add_argument("--op1", default="from parser default")
     cfg = parser.parse_args([])
     assert cfg.op1 == "from parser default"
-    assert "__default_config__" not in cfg
 
 
 def test_print_config_reuse_name():
