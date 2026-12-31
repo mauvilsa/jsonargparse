@@ -132,6 +132,30 @@ changes:
   both versions, use ``os.fspath(path)``, and only for local files also
   ``os.path.abspath(os.path.expanduser(...))``, since it breaks URLs.
   ``get_config_files`` warns in v4.
+- **Numbers with leading zeros are rejected.** Gives no deprecation warning.
+  ``int`` and ``float`` no longer accept e.g. ``0755`` or ``08``, and types like
+  ``Any`` keep them as strings. In v4, ``0755`` was ``755`` in the command line
+  but ``493`` in a YAML config. Remove the leading zeros, or if an octal is
+  intended, write ``0o755``, which v4 doesn't support. To work with both
+  versions, write the decimal number, e.g. ``493``.
+- **YAML base 60 numbers are strings.** Gives no deprecation warning. A value
+  like ``10:30`` was loaded as the number ``630``. Now it is the string
+  ``"10:30"``, so it fails for ``int``. If the number is intended, write
+  ``630``, which also works in v4.
+- **Decimal values are dumped as strings.** Gives no deprecation warning. Code
+  that reads a dumped config without jsonargparse gets e.g. ``"0.1"`` instead of
+  ``0.1``. jsonargparse accepts both when parsing.
+- **dict_kwargs only accepts unknown keys for unresolved kwargs.** Gives no
+  deprecation warning. If a class doesn't have a ``**kwargs`` that the resolvers
+  are unable to resolve, ``dict_kwargs`` keys that are not parameters of the
+  class fail when parsing. Remove these keys, and give the resolved parameters
+  in ``init_args``, see :ref:`unresolved-parameters`.
+- **from_config raises ArgumentError for missing parameters.** Gives no
+  deprecation warning. A missing required parameter raised ``TypeError``. Catch
+  ``argparse.ArgumentError`` instead, which v4 already raises for invalid values.
+- **Values given both by name and as positional fail.** Gives no deprecation
+  warning. Only with ``parse_optionals_as_positionals=True``, for which the
+  positional silently took precedence. Give the value only once.
 
 
 CLI / auto_cli

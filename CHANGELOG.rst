@@ -12,7 +12,7 @@ The semantic versioning only considers the public API as described in
 paths are considered internals and can change in minor and patch releases.
 
 
-v5.0.0 (unreleased)
+v5.0.0 (2026-12-31)
 -------------------
 
 Added
@@ -581,7 +581,7 @@ Removed
   <https://github.com/mauvilsa/jsonargparse/pull/969>`__).
 
 
-v4.55.0 (unreleased)
+v4.55.0 (2026-12-22)
 --------------------
 
 Added
