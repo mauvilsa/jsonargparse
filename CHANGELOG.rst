@@ -404,6 +404,9 @@ Fixed
   when ``__init__`` had required keyword-only or positional-only parameters
   (`#1085
   <https://github.com/mauvilsa/jsonargparse/pull/1085>`__).
+- Parsing failed with ``Expected config to be a mapping`` when a default config
+  file had only comments or ``---`` (`#1069
+  <https://github.com/mauvilsa/jsonargparse/pull/1069>`__).
 
 Changed
 ^^^^^^^

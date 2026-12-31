@@ -38,6 +38,7 @@ from ._common import (
     lenient_check,
     parent_parser,
     parser_context,
+    parsing_defaults,
     supports_optionals_as_positionals,
     validate_default,
 )
@@ -877,6 +878,8 @@ class ArgumentParser(ActionsContainer, argparse.ArgumentParser):
             cfg_dict = load_config_value(content, path, path=path, ext_vars=ext_vars)
         except get_loader_exceptions() as ex:
             raise TypeError(f"Problems parsing config:\n{indent_text(str(ex))}") from ex
+        if cfg_dict is None and parsing_defaults.get():
+            cfg_dict = {}  # only comments
         if not isinstance(cfg_dict, dict):
             raise TypeError(f"Expected config to be a mapping, but got a value of type {type(cfg_dict).__name__}")
         if selector is not None:
