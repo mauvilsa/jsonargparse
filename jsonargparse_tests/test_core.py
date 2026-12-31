@@ -1368,3 +1368,17 @@ def test_get_argument_group_class_underscores_to_dashes():
     assert cfg == Namespace(int_value=2, group_float_value=3.0)
     clone_parser = pickle.loads(pickle.dumps(parser))
     assert clone_parser.get_defaults() == parser.get_defaults()
+
+
+def test_parse_env_count(parser):
+    parser.env_prefix = "APP"
+    parser.default_env = True
+    parser.add_argument("-v", "--verbose", action="count")
+
+    with patch.dict(os.environ, {"APP_VERBOSE": "2"}):
+        assert parser.parse_args([]).verbose == 2
+        assert parser.parse_args(["-v"]).verbose == 3
+
+    with patch.dict(os.environ, {"APP_VERBOSE": "yes"}):
+        with pytest.raises(ArgumentError, match="APP_VERBOSE environment variable expects an integer"):
+            parser.parse_args([])

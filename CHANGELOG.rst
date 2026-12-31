@@ -11,6 +11,15 @@ The semantic versioning only considers the public API as described in
 :ref:`api-ref`. Components not mentioned in :ref:`api-ref` or different import
 paths are considered internals and can change in minor and patch releases.
 
+v5.0.1 (unreleased)
+-------------------
+
+Fixed
+^^^^^
+- Environment variables for ``action="count"`` arguments were left as strings,
+  which failed with ``can only concatenate str (not "int") to str`` when the
+  flag was also given in the command line.
+
 
 v5.0.0 (2026-12-31)
 -------------------
