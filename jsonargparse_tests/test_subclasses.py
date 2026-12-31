@@ -63,6 +63,7 @@ from jsonargparse_tests.conftest import (
 from jsonargparse_tests.different_module_evaluated_annotations import (
     EvaluatedNoneImplements,
     EvaluatedNoneInterface,
+    EvaluatedNoneParam,
     evaluated_none_function,
 )
 
@@ -3005,6 +3006,10 @@ class GenericReturnInterface(Protocol[ProtoVarCo]):
     def run(self, a: int) -> ProtoVarCo: ...
 
 
+class GenericParamInterface(Protocol[ProtoVarContra]):
+    def run(self, a: ProtoVarContra) -> int: ...
+
+
 class NoneImplements:
     def run(self, a: int) -> None: ...
 
@@ -3018,6 +3023,14 @@ class NoneUnannotatedReturn:
     def run(self, a: int): ...
 
 
+class NoneUnresolvableReturn:
+    def run(self, a: int) -> MisspelledType: ...  # type: ignore[name-defined]  # noqa: F821
+
+
+class NoneUnresolvableParam:
+    def run(self, a: int, b: MisspelledType = 0) -> None: ...  # type: ignore[name-defined]  # noqa: F821
+
+
 @pytest.mark.parametrize(
     "expected, protocol, value",
     [
@@ -3027,16 +3040,20 @@ class NoneUnannotatedReturn:
         (False, NoneInterface, NoneNotImplements),
         (False, EvaluatedNoneInterface, NoneNotImplements),
         (False, EvaluatedNoneInterface, NoneUnannotatedReturn),
+        (False, NoneInterface, NoneUnresolvableReturn),
+        (False, EvaluatedNoneInterface, NoneUnresolvableReturn),
+        (True, NoneInterface, NoneUnresolvableParam),
         (True, NoneCallableInterface, evaluated_none_function),
         (True, GenericReturnInterface[None], EvaluatedNoneImplements),
         (False, GenericReturnInterface[int], EvaluatedNoneImplements),
+        (True, GenericParamInterface[None], EvaluatedNoneParam),
     ],
 )
-def test_implements_protocol_none_return(expected, protocol, value):
+def test_implements_protocol_none_annotation(expected, protocol, value):
     assert implements_protocol(value, protocol) is expected
 
 
-def test_parse_implements_protocol_none_return(parser):
+def test_parse_implements_protocol_none_annotation(parser):
     parser.add_argument("--cls", type=NoneInterface)
     cfg = parser.parse_args([f"--cls={EvaluatedNoneImplements.__module__}.EvaluatedNoneImplements"])
     init = parser.instantiate(cfg)

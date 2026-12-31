@@ -11,4 +11,9 @@ class EvaluatedNoneImplements:
     def run(self, a: int) -> None: ...
 
 
+class EvaluatedNoneParam:
+    def run(self, a: None) -> int:
+        return 0  # pragma: no cover
+
+
 def evaluated_none_function(a: int) -> None: ...

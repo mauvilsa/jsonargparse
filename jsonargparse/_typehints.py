@@ -2285,7 +2285,15 @@ def get_protocol_signature(function, logger, skip_self: bool = False):
     signature = inspect.signature(function)
     params = [ParamData(**{a: getattr(p, a) for a in parameter_attributes}) for p in signature.parameters.values()]
     evaluate_postponed_annotations(params, function, None, logger)
-    return (params[1:] if skip_self else params), get_return_type(function, logger)
+    # None annotations are normalized to NoneType, which is what strings and type arguments resolve to
+    for param in params:
+        if param.annotation is None:
+            param.annotation = NoneType
+    if signature.return_annotation in (None, "None"):
+        return_type = NoneType
+    else:
+        return_type = get_return_type(function, logger)  # None if it fails to resolve
+    return (params[1:] if skip_self else params), return_type
 
 
 def get_protocol_method_signature(class_type, name, logger):
@@ -2307,9 +2315,6 @@ def type_var_wildcard_matches(proto_annotation, value_annotation) -> bool:
     compared as a wildcard, like a static type checker does. Otherwise a generic
     protocol could never be implemented.
     """
-    # None is the same type as NoneType, which is what strings and type arguments resolve to
-    proto_annotation = NoneType if proto_annotation is None else proto_annotation
-    value_annotation = NoneType if value_annotation is None else value_annotation
     if isinstance(proto_annotation, TypeVar) or isinstance(value_annotation, TypeVar):
         return True
     if proto_annotation == value_annotation:
