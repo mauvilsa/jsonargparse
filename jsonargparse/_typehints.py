@@ -61,6 +61,7 @@ from ._actions import (
 from ._common import (
     ImportDenied,
     _UnsetType,
+    cast_int,
     check_import_path,
     command_line_source,
     config_schema_key,
@@ -1937,7 +1938,7 @@ def adapt_typehints(
             subtypehints = (subtypehints[0] if subtypehints else Any, int)
         if subtypehints is not None:
             if subtypehints[0] == int:
-                cast = str if serialize else int
+                cast = str if serialize else cast_int
                 val = {cast(k): v for k, v in val.items()}
             for k, v in val.items():
                 if "linked_targets" in adapt_kwargs["sub_add_kwargs"]:

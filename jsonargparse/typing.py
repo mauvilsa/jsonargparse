@@ -11,6 +11,7 @@ from typing import Any, TypeAlias, get_type_hints
 
 from ._common import (
     ClassType,
+    cast_int,
     get_settings_logger,
     get_unaliased_type,
     is_final_class,
@@ -266,7 +267,7 @@ def extend_base_type(
 
         def __new__(cls, v):
             cls._validation_fn(cls, v)
-            return super().__new__(cls, cls._type(v))
+            return super().__new__(cls, cast_int(v) if cls._type is int else cls._type(v))
 
     if extra_attrs is not None:
         for key, value in extra_attrs.items():
@@ -340,7 +341,7 @@ def restricted_number_type(
             raise ValueError(f"{v} not a number")
         if cls._type == int and isinstance(v, float) and not float.is_integer(v):
             raise ValueError(f"{v} not an integer")
-        vv = cls._type(v)
+        vv = cast_int(v) if cls._type is int else cls._type(v)
         check = [comparison(vv, ref) for comparison, ref in cls._restrictions]
         if (cls._join == "and" and not all(check)) or (cls._join == "or" and not any(check)):
             raise ValueError(f"{v} does not conform to restriction {cls._expression}")

@@ -81,6 +81,14 @@ def test_positive_int():
         PositiveInt(5.6)
 
 
+def test_restricted_int_base_from_prefix():
+    assert PositiveInt("0o755") == 493
+    assert PositiveInt("0x1F") == 31
+    for value in ["0755", "08"]:
+        with pytest.raises(ValueError, match=f"int with leading zeros not allowed: '{value}'"):
+            PositiveInt(value)
+
+
 def test_non_negative_int():
     assert NonNegativeInt(0) == 0
     assert NonNegativeInt("1") == 1

@@ -561,6 +561,13 @@ Changed
   untrusted configs, see :ref:`security` (`#1059
   <https://github.com/mauvilsa/jsonargparse/pull/1059>`__, `#1064
   <https://github.com/mauvilsa/jsonargparse/pull/1064>`__).
+- Numbers with leading zeros, e.g. ``0755`` or ``08``, are no longer accepted
+  for ``int`` and ``float``, and are kept as strings for types like ``Any``.
+  Previously ``0755`` was ``755`` on the command line but ``493`` in a YAML
+  config. Octals are now written as ``0o755``. On the command line, ``0o755``,
+  ``0x1F`` and ``1_000`` are accepted with any ``parser_mode``. Types such as
+  ``PositiveInt`` and ``int`` dictionary keys follow the same rule (`#1088
+  <https://github.com/mauvilsa/jsonargparse/pull/1088>`__).
 
 Removed
 ^^^^^^^
