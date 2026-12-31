@@ -2285,6 +2285,9 @@ def get_protocol_signature(function, logger, skip_self: bool = False):
     signature = inspect.signature(function)
     params = [ParamData(**{a: getattr(p, a) for a in parameter_attributes}) for p in signature.parameters.values()]
     evaluate_postponed_annotations(params, function, None, logger)
+    for param in params:
+        if param.annotation is None:
+            param.annotation = NoneType  # what strings and type arguments resolve to
     return (params[1:] if skip_self else params), get_return_type(function, logger)
 
 

@@ -60,6 +60,12 @@ from jsonargparse_tests.conftest import (
     parser_modes,
     source_unavailable,
 )
+from jsonargparse_tests.different_module_evaluated_annotations import (
+    EvaluatedNoneImplements,
+    EvaluatedNoneInterface,
+    EvaluatedNoneParam,
+    evaluated_none_function,
+)
 
 
 @pytest.fixture
@@ -2982,6 +2988,49 @@ def test_parse_subscripted_generic_protocol_type_argument_mismatch(parser):
     parser.add_argument("--cls", type=GenericInterface[str])
     with pytest.raises(ArgumentError, match="does not implement protocol"):
         parser.parse_args([f"--cls={__name__}.GenericImplementsConcrete"])
+
+
+# annotations in this module are strings, resolved to NoneType, but in the Evaluated* ones they are None
+
+
+class NoneInterface(Protocol):
+    def run(self, a: int) -> None: ...
+
+
+class NoneCallableInterface(Protocol):
+    def __call__(self, a: int) -> None: ...
+
+
+class GenericParamInterface(Protocol[ProtoVarContra]):
+    def run(self, a: ProtoVarContra) -> int: ...
+
+
+class NoneImplements:
+    def run(self, a: int) -> None: ...
+
+
+class NoneUnresolvableReturn:
+    def run(self, a: int) -> "MisspelledType": ...  # type: ignore[name-defined]  # noqa: F821
+
+
+class NoneUnresolvableParam:
+    def run(self, a: int, b: "MisspelledType" = 0) -> None: ...  # type: ignore[name-defined]  # noqa: F821
+
+
+@pytest.mark.parametrize(
+    "expected, protocol, value",
+    [
+        (True, NoneInterface, EvaluatedNoneImplements),
+        (True, EvaluatedNoneInterface, NoneImplements),
+        (True, EvaluatedNoneInterface, EvaluatedNoneImplements),
+        (False, EvaluatedNoneInterface, NoneUnresolvableReturn),
+        (True, NoneInterface, NoneUnresolvableParam),
+        (True, NoneCallableInterface, evaluated_none_function),
+        (True, GenericParamInterface[None], EvaluatedNoneParam),
+    ],
+)
+def test_implements_protocol_none_annotation(expected, protocol, value):
+    assert implements_protocol(value, protocol) is expected
 
 
 class MultipleMethodsInterface(Protocol):

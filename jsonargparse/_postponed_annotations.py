@@ -11,7 +11,7 @@ from typing import Any, ForwardRef, TypeAlias, TypeVar, Union, get_type_hints
 
 from ._common import get_generic_origin
 from ._typehints import literal_types, mapping_origin_types, sequence_origin_types, tuple_set_origin_types
-from ._util import get_typehint_origin
+from ._util import NoneType, get_typehint_origin
 
 _TRIGGER_MODULE_CACHE_MAXSIZE = 1024
 _TRIGGER_MODULE_CACHE: dict[int, dict[str, Any]] = {}
@@ -422,7 +422,10 @@ def evaluate_postponed_annotations(params, component, parent, logger):
 
 
 def get_return_type(component, logger=None):
+    """Returns the resolved return type, being NoneType for a None annotation, and None if it fails to resolve."""
     return_type = inspect.signature(component).return_annotation
+    if return_type in (None, "None"):  # not evaluated, since any other unresolvable annotation would make it fail
+        return NoneType
     if type_requires_eval(return_type):
         global_vars = get_global_vars(component, logger)
         local_vars = get_local_vars(get_owner_class(component))
