@@ -45,31 +45,6 @@ class ConfigLoadError(LoadError):
     """Raised when the content of an existing config file fails to be parsed."""
 
 
-def get_load_value_mode_or_none() -> str | None:
-    """Returns the load value mode, or ``None`` when no parser is active."""
-    mode = load_value_mode.get()
-    if mode is None:
-        parser = parent_parser.get()
-        if parser is None:
-            return None
-        mode = parser.parser_mode
-    return base_parser_mode(mode)
-
-
-def load_int_value(value: str) -> int:
-    """Convert a string to an int, following ``int(x, 0)`` except in json mode.
-
-    In json mode only decimal numbers are integers, so hexadecimal, octal, binary and
-    underscores are not accepted and a leading zero is read as decimal. Without an
-    active parser the non-json rule applies, since there is no mode to respect.
-    """
-    if get_load_value_mode_or_none() == "json":
-        if value.isdigit() or (value.startswith("-") and value[1:].isdigit()):
-            return int(value)
-        raise ValueError(f"invalid literal for int() with base 10: {value!r}")
-    return int(value, 0)
-
-
 def load_basic(value):
     value = value.strip()
     if value == "true":
@@ -79,11 +54,10 @@ def load_basic(value):
     if value == "null":
         return None
     try:
-        if value[:1].isdigit() or (value[:1] in "+-" and value[1:2].isdigit()):
-            try:
-                return load_int_value(value)
-            except ValueError:
-                pass
+        return int(value, 0)  # base inferred from the prefix, and leading zeros are an error
+    except ValueError:
+        pass  # not an int, so try as float
+    try:
         if value.replace(".", "", 1).replace("e", "", 1).replace("-", "", 2).isdigit() and (
             "e" in value or "." in value
         ):
@@ -119,15 +93,16 @@ def get_yaml_default_loader():
 
     # The int and float regexes of PyYAML's yaml/resolver.py, kept as close to them as possible, but
     # without YAML 1.1 sexagesimal (base 60) numbers, e.g. 10:30, which YAML 1.2 removed, and
-    # with octal numbers as in YAML 1.2, e.g. 0o755 instead of 0755
+    # with octal numbers as in YAML 1.2, e.g. 0o755 instead of 0755. Also a prefix requires a digit,
+    # since PyYAML fails to construct values like 0x_
     DefaultLoader.add_implicit_resolver(
         "tag:yaml.org,2002:int",
         re.compile(
             """^(?:
-        [-+]?0b[0-1_]+
-        |[-+]?0o[0-7_]+
-        |[-+]?(?:0|[1-9][0-9_]*)
-        |[-+]?0x[0-9a-fA-F_]+)$""",
+        [-+]?0b_*[0-1][0-1_]*
+        |[-+]?0o_*[0-7][0-7_]*
+        |[-+]?(?:0+|[1-9][0-9_]*)
+        |[-+]?0x_*[0-9a-fA-F][0-9a-fA-F_]*)$""",
             re.X,
         ),
         list("-+0123456789"),

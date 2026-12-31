@@ -419,12 +419,6 @@ Fixed
 
 Changed
 ^^^^^^^
-- Integers follow ``int(x, 0)``: the base is taken from the prefix, so ``0o755``
-  is the octal spelling, and a leading zero is an error, for ``int``, for
-  restricted number types and for ``dict`` keys typed as ``int``. In
-  ``parser_mode="json"`` numbers remain decimal only, so a leading zero is read
-  as decimal there. Untyped ``0o755`` now loads as the number 493 instead of the
-  string (`#1088 <https://github.com/mauvilsa/jsonargparse/pull/1088>`__).
 - The print config argument now defaults to ``--print_<config_arg_name>``,
   instead of always being ``--print_config`` (`#969
   <https://github.com/mauvilsa/jsonargparse/pull/969>`__).
@@ -570,9 +564,9 @@ Changed
 - Numbers with leading zeros, e.g. ``0755`` or ``08``, are no longer accepted
   for ``int`` and ``float``, and are kept as strings for types like ``Any``.
   Previously ``0755`` was ``755`` on the command line but ``493`` in a YAML
-  config. Octals are now written as ``0o755``, which requires YAML or TOML
-  support, the same as ``0x1F``. Types such as ``PositiveInt`` and ``int``
-  dictionary keys follow the same rule (`#1088
+  config. Octals are now written as ``0o755``. On the command line, ``0o755``,
+  ``0x1F`` and ``1_000`` are accepted with any ``parser_mode``. Types such as
+  ``PositiveInt`` and ``int`` dictionary keys follow the same rule (`#1088
   <https://github.com/mauvilsa/jsonargparse/pull/1088>`__).
 
 Removed

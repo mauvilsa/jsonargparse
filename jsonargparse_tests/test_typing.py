@@ -75,7 +75,7 @@ def test_positive_int():
         PositiveInt(0)
     with pytest.raises(ValueError, match="-3 does not conform to restriction v>0"):
         PositiveInt("-3")
-    with pytest.raises(ValueError, match=r"invalid literal for int\(\) with base 0: '4\.0'"):
+    with pytest.raises(ValueError, match=r"invalid literal for int\(\) with base 10: '4\.0'"):
         PositiveInt("4.0")
     with pytest.raises(ValueError, match=r"5\.6 not an integer"):
         PositiveInt(5.6)
@@ -85,7 +85,7 @@ def test_restricted_int_base_from_prefix():
     assert PositiveInt("0o755") == 493
     assert PositiveInt("0x1F") == 31
     for value in ["0755", "08"]:
-        with pytest.raises(ValueError, match=f"invalid literal for int\\(\\) with base 0: '{value}'"):
+        with pytest.raises(ValueError, match=f"int with leading zeros not allowed: '{value}'"):
             PositiveInt(value)
 
 
@@ -96,7 +96,7 @@ def test_non_negative_int():
         NonNegativeInt(-1)
     with pytest.raises(ValueError, match="-2 does not conform to restriction v>=0"):
         NonNegativeInt("-2")
-    with pytest.raises(ValueError, match=r"invalid literal for int\(\) with base 0: '3\.0'"):
+    with pytest.raises(ValueError, match=r"invalid literal for int\(\) with base 10: '3\.0'"):
         NonNegativeInt("3.0")
     with pytest.raises(ValueError, match=r"4\.5 not an integer"):
         NonNegativeInt(4.5)
@@ -214,7 +214,7 @@ def test_restricted_number_add_argument_optional_nargs_plus(parser):
         parser.parse_args(["--f10t20", "9"])
     with pytest.raises(ArgumentError, match="Not of type TenToTwenty: 21 does not conform to restriction"):
         parser.parse_args(["--f10t20", "21"])
-    with pytest.raises(ArgumentError, match=r"TenToTwenty: invalid literal for int\(\) with base 0: '10\.5'"):
+    with pytest.raises(ArgumentError, match=r"TenToTwenty: invalid literal for int\(\) with base 10: '10\.5'"):
         parser.parse_args(["--f10t20", "10.5"])
 
 

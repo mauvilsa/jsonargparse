@@ -635,13 +635,14 @@ def is_instance(obj, class_or_tuple) -> bool:
 
 
 def cast_int(value) -> int:
-    """Converts to int, following ``int(x, 0)`` for strings except in json mode, where numbers stay decimal."""
+    """Converts to int, for strings inferring the base from the prefix, so leading zeros are an error."""
     if not isinstance(value, str):
         return int(value)
-    # imported here: _loaders_dumpers imports from this module, so a module-level import would cycle
-    from jsonargparse._loaders_dumpers import load_int_value
-
-    return load_int_value(value)
+    try:
+        return int(value, 0)
+    except ValueError:
+        int(value)  # only leading zeros are valid here, otherwise fails with the normal message
+        raise ValueError(f"int with leading zeros not allowed: {value!r}") from None
 
 
 def is_final_class(cls) -> bool:

@@ -246,11 +246,22 @@ def test_float_inf_in_union_and_as_str_default(parser):
 
 
 @pytest.mark.parametrize("parser", ["json"], indirect=True)
-@pytest.mark.parametrize(["typehint", "value"], [(bool, "yes"), (int, "0x10"), (int, "1_000")])
-def test_basic_types_json_mode_rejects_yaml_values(parser, typehint, value):
-    parser.add_argument("--val", type=typehint)
-    with pytest.raises(ArgumentError, match=f"Expected type: {typehint.__name__}"):
-        parser.parse_args([f"--val={value}"])
+def test_basic_types_json_mode_rejects_yaml_values(parser):
+    parser.add_argument("--val", type=bool)
+    with pytest.raises(ArgumentError, match="Expected type: bool"):
+        parser.parse_args(["--val=yes"])
+
+
+@parser_modes
+@pytest.mark.parametrize(
+    ["value", "expected"],
+    [("0o755", 493), ("-0o17", -15), ("0x1F", 31), ("0b11", 3), ("1_000", 1000), ("+5", 5), ("00", 0)],
+)
+def test_int_base_from_prefix(parser, value, expected):
+    parser.add_argument("--val", type=int)
+    parser.add_argument("--any", type=Any)
+    assert parser.parse_args([f"--val={value}"]).val == expected
+    assert parser.parse_args([f"--any={value}"]).any == expected
 
 
 @skip_if_no_pyyaml
@@ -266,11 +277,6 @@ def test_basic_types_yaml_mode_values(parser, typehint, value, expected):
 @pytest.mark.parametrize("value", ["0755", "-010", "08"])
 def test_number_leading_zeros_fails(parser, typehint, value):
     parser.add_argument("--val", type=typehint)
-    if parser.parser_mode == "json":
-        # json has no leading zeros in numbers, but it also has no octal spelling, so a zero
-        # padded number is simply decimal there and is accepted
-        assert parser.parse_args([f"--val={value}"]).val == typehint(value)
-        return
     with pytest.raises(ArgumentError, match=f"Expected type: {typehint.__name__}. Got value: {value}"):
         parser.parse_args([f"--val={value}"])
 
@@ -1336,16 +1342,14 @@ def test_dict_int_keys(parser):
     parser.add_argument("--cfg", action="config")
     cfg = {"d": {1: "val1", 2: "val2"}}
     assert cfg["d"] == parser.parse_args(["--cfg", json.dumps(cfg)]).d
-    # json mode only accepts decimal integers, so the message reports base 10 there
-    base = "10" if parser.parser_mode == "json" else "0"
-    with pytest.raises(ArgumentError, match=rf"invalid literal for int\(\) with base {base}: 'a'"):
+    with pytest.raises(ArgumentError, match=r"invalid literal for int\(\) with base 10: 'a'"):
         parser.parse_args(['--cfg={"d": {"a": "b"}}'])
 
 
 def test_dict_int_keys_base_from_prefix(parser):
     parser.add_argument("--d", type=Dict[int, str])
     assert parser.parse_args(['--d={"0o17": "a", "0x1F": "b", "3": "c"}']).d == {15: "a", 31: "b", 3: "c"}
-    with pytest.raises(ArgumentError, match=r"invalid literal for int\(\) with base 0: '0755'"):
+    with pytest.raises(ArgumentError, match="int with leading zeros not allowed: '0755'"):
         parser.parse_args(['--d={"0755": "a"}'])
 
 
