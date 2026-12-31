@@ -150,6 +150,15 @@ def test_schema_oneof_add_defaults(parser):
     assert cfg.data == {"kind": "y", "pc": 3, "py": "dy"}
 
 
+def test_schema_defaults_value_not_object(parser):
+    schema = {
+        "type": ["object", "null"],
+        "properties": {"a": {"type": "integer", "default": 1}},
+    }
+    parser.add_argument("--data", action=ActionJsonSchema(schema=schema))
+    assert parser.parse_args(["--data=null"]).data is None
+
+
 # other tests
 
 
