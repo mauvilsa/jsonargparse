@@ -407,6 +407,11 @@ Fixed
 - Parsing failed with ``Expected config to be a mapping`` when a default config
   file had only comments or ``---`` (`#1069
   <https://github.com/mauvilsa/jsonargparse/pull/1069>`__).
+- Classes and functions rejected as not implementing a protocol when a method
+  returned ``None`` and only one of the two had string annotations, e.g. due to
+  ``from __future__ import annotations``, or when the protocol was subscripted
+  with ``None`` (`#XXXX
+  <https://github.com/mauvilsa/jsonargparse/pull/XXXX>`__).
 
 Changed
 ^^^^^^^

@@ -2307,6 +2307,9 @@ def type_var_wildcard_matches(proto_annotation, value_annotation) -> bool:
     compared as a wildcard, like a static type checker does. Otherwise a generic
     protocol could never be implemented.
     """
+    # None is the same type as NoneType, which is what strings and type arguments resolve to
+    proto_annotation = NoneType if proto_annotation is None else proto_annotation
+    value_annotation = NoneType if value_annotation is None else value_annotation
     if isinstance(proto_annotation, TypeVar) or isinstance(value_annotation, TypeVar):
         return True
     if proto_annotation == value_annotation:
