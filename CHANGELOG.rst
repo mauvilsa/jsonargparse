@@ -388,6 +388,9 @@ Fixed
   ``--model.encoder.name=null``, parsed as the string ``"None"`` or rejected,
   e.g. for ``Optional[int]``. Also ``null`` inside a list or dict given to such
   options (`#1071 <https://github.com/mauvilsa/jsonargparse/pull/1071>`__).
+- ``parse_object`` modified the lists and dicts in the given object, e.g.
+  replacing names of enum members with the members, and dicts with namespaces
+  (`#1091 <https://github.com/mauvilsa/jsonargparse/pull/1091>`__).
 - Strings nested in a list or dict given to type ``Any``, e.g. ``"off"``,
   ``"null"`` or ``"1e2"``, were parsed as other types when printing or saving a
   config (`#1082 <https://github.com/mauvilsa/jsonargparse/pull/1082>`__).
