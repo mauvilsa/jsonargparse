@@ -419,6 +419,12 @@ Fixed
 
 Changed
 ^^^^^^^
+- Integers follow ``int(x, 0)``: the base is taken from the prefix, so ``0o755``
+  is the octal spelling, and a leading zero is an error, for ``int``, for
+  restricted number types and for ``dict`` keys typed as ``int``. In
+  ``parser_mode="json"`` numbers remain decimal only, so a leading zero is read
+  as decimal there. Untyped ``0o755`` now loads as the number 493 instead of the
+  string (`#1088 <https://github.com/mauvilsa/jsonargparse/pull/1088>`__).
 - The print config argument now defaults to ``--print_<config_arg_name>``,
   instead of always being ``--print_config`` (`#969
   <https://github.com/mauvilsa/jsonargparse/pull/969>`__).

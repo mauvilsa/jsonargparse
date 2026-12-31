@@ -18,6 +18,7 @@ from ._common import (
     is_subclass,
     path_dump_preserve_relative,
 )
+from ._loaders_dumpers import load_int_value
 from ._namespace import Namespace
 from ._optionals import final, is_alias_type, pydantic_support
 from ._paths import Path
@@ -261,9 +262,15 @@ def extend_base_type(
             raise ValueError(f"Same type already registered with a different name: {registered_type.__name__}.")
         return registered_type
 
+    def convert(cls, v):
+        if cls._type == int and isinstance(v, str):
+            return load_int_value(v)
+        return cls._type(v)
+
     class TypeCore:
         _validation_fn = validation_fn
         _type = base_type
+        _convert = convert
 
         def __new__(cls, v):
             cls._validation_fn(cls, v)

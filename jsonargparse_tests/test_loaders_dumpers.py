@@ -69,7 +69,8 @@ def test_yaml_implicit_sexagesimal_disabled(parser, value):
 
 @skip_if_no_pyyaml
 @pytest.mark.parametrize(
-    ["value", "expected"], [("0o755", 493), ("-0o17", -15), ("0o7_55", 493), ("0b11", 3), ("0x1F", 31), ("00", 0)]
+    ["value", "expected"],
+    [("0o755", 493), ("0o1234", 668), ("-0o17", -15), ("-0o10", -8), ("0o7_55", 493), ("0o0", 0), ("0b11", 3), ("0x1F", 31)],
 )
 def test_yaml_int_base_from_prefix(parser, value, expected):
     parser.add_argument("--val", type=int)
@@ -81,8 +82,24 @@ def test_yaml_int_base_from_prefix(parser, value, expected):
 
 
 @skip_if_no_pyyaml
-@pytest.mark.parametrize("value", ["0755", "-010", "+0755", "0_755", "08"])
+@pytest.mark.parametrize("value", ["0755", "01234", "-010", "+0755", "0_755", "08"])
 def test_yaml_leading_zeros_not_a_number(parser, value):
+    parser.add_argument("--val", type=int)
+    with pytest.raises(ArgumentError):
+        parser.parse_string(f"val: {value}")
+    with pytest.raises(ArgumentError):
+        parser.parse_args([f"--val={value}"])
+
+
+@skip_if_no_pyyaml
+@pytest.mark.parametrize("value", ["0755", "01234", "-010", "+0755", "0_755", "00"])
+def test_yaml_zero_padded_untyped_is_string(value):
+    assert {"val": value} == json_or_yaml_load(f"val: {value}")
+
+
+@skip_if_no_pyyaml
+@pytest.mark.parametrize("value", ["+0755", "0_755"])
+def test_yaml_implicit_octal_disabled_rejected(parser, value):
     parser.add_argument("--val", type=int)
     parser.add_argument("--any", type=Any)
     parser.add_argument("--union", type=Union[int, str])

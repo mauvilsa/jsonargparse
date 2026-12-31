@@ -90,6 +90,7 @@ from ._loaders_dumpers import (
     load_basic_type_value,
     load_config_value,
     load_value,
+    load_int_value,
 )
 from ._namespace import (
     Namespace,
