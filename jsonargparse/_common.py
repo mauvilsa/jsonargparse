@@ -634,6 +634,17 @@ def is_instance(obj, class_or_tuple) -> bool:
     return isinstance(obj, class_or_tuple)
 
 
+def cast_int(value) -> int:
+    """Converts to int, for strings inferring the base from the prefix, so leading zeros are an error."""
+    if not isinstance(value, str):
+        return int(value)
+    try:
+        return int(value, 0)
+    except ValueError:
+        int(value)  # only leading zeros are valid here, otherwise fails with the normal message
+        raise ValueError(f"int with leading zeros not allowed: {value!r}") from None
+
+
 def is_final_class(cls) -> bool:
     """Checks whether a class is final, i.e. decorated with ``typing.final``."""
     return getattr(cls, "__final__", False)

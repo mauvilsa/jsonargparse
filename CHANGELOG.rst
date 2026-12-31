@@ -419,16 +419,6 @@ Fixed
 
 Changed
 ^^^^^^^
-- YAML values that look like YAML 1.1 octal numbers, e.g. ``0755``, are now
-  loaded as strings, as YAML 1.2 dropped that number form, instead of as
-  numbers, which made a config file value differ from the same value on the
-  command line. For an ``int`` argument ``mode: 0755`` gave ``493`` and now
-  gives ``755``, and as an untyped value or a mapping key it is the string
-  ``0755``. ``+0755``, ``0_755`` and ``+01234`` were also read as octal and now
-  fail for an ``int`` on the config file, command line and environment paths,
-  and ``0o755``, the YAML 1.2 spelling of octal, is accepted by neither, so
-  there is no octal spelling
-  (`#1088 <https://github.com/mauvilsa/jsonargparse/pull/1088>`__).
 - The print config argument now defaults to ``--print_<config_arg_name>``,
   instead of always being ``--print_config`` (`#969
   <https://github.com/mauvilsa/jsonargparse/pull/969>`__).
@@ -571,6 +561,13 @@ Changed
   untrusted configs, see :ref:`security` (`#1059
   <https://github.com/mauvilsa/jsonargparse/pull/1059>`__, `#1064
   <https://github.com/mauvilsa/jsonargparse/pull/1064>`__).
+- Numbers with leading zeros, e.g. ``0755`` or ``08``, are no longer accepted
+  for ``int`` and ``float``, and are kept as strings for types like ``Any``.
+  Previously ``0755`` was ``755`` on the command line but ``493`` in a YAML
+  config. Octals are now written as ``0o755``, which requires YAML or TOML
+  support, the same as ``0x1F``. Types such as ``PositiveInt`` and ``int``
+  dictionary keys follow the same rule (`#1088
+  <https://github.com/mauvilsa/jsonargparse/pull/1088>`__).
 
 Removed
 ^^^^^^^

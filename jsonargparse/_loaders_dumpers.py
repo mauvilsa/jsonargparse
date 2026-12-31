@@ -55,7 +55,7 @@ def load_basic(value):
         return None
     try:
         if value.isdigit() or (value.startswith("-") and value[1:].isdigit()):
-            return int(value)
+            return int(value, 0)  # leading zeros are an error
         if value.replace(".", "", 1).replace("e", "", 1).replace("-", "", 2).isdigit() and (
             "e" in value or "." in value
         ):
@@ -91,14 +91,14 @@ def get_yaml_default_loader():
 
     # The int and float regexes of PyYAML's yaml/resolver.py, kept as close to them as possible, but
     # without YAML 1.1 sexagesimal (base 60) numbers, e.g. 10:30, which YAML 1.2 removed, and
-    # without YAML 1.1 octal numbers, e.g. 0755, which YAML 1.2 spells 0o755, so that a config
-    # value and the same value on the command line give the same number
+    # with octal numbers as in YAML 1.2, e.g. 0o755 instead of 0755
     DefaultLoader.add_implicit_resolver(
         "tag:yaml.org,2002:int",
         re.compile(
             """^(?:
         [-+]?0b[0-1_]+
-        |[-+]?(?:0|[1-9][0-9_]*)
+        |[-+]?0o[0-7_]+
+        |[-+]?(?:0+|[1-9][0-9_]*)
         |[-+]?0x[0-9a-fA-F_]+)$""",
             re.X,
         ),

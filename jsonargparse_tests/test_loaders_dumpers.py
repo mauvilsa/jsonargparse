@@ -5,7 +5,7 @@ import subprocess
 import sys
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, List, Optional, Union
+from typing import Any, Dict, List, Optional, Union
 from unittest.mock import patch
 
 import pytest
@@ -69,34 +69,32 @@ def test_yaml_implicit_sexagesimal_disabled(parser, value):
 
 @skip_if_no_pyyaml
 @pytest.mark.parametrize(
-    ["value", "expected"],
-    [("0755", 755), ("01234", 1234), ("-010", -10), ("00", 0)],
+    ["value", "expected"], [("0o755", 493), ("-0o17", -15), ("0o7_55", 493), ("0b11", 3), ("0x1F", 31), ("00", 0)]
 )
-def test_yaml_implicit_octal_disabled(parser, value, expected):
+def test_yaml_int_base_from_prefix(parser, value, expected):
     parser.add_argument("--val", type=int)
-    assert expected == parser.parse_string(f"val: {value}").val
-    assert expected == parser.parse_args([f"--val={value}"]).val
+    parser.add_argument("--any", type=Any)
+    assert parser.parse_args([f"--val={value}"]).val == expected
+    assert parser.parse_string(f"val: {value}").val == expected
+    assert parser.parse_args([f"--any={value}"]).any == expected
+    assert parser.parse_string(f"any: {value}").any == expected
 
 
 @skip_if_no_pyyaml
-@pytest.mark.parametrize("value", ["0755", "01234", "-010", "+0755", "0_755", "00"])
-def test_yaml_implicit_octal_disabled_untyped(value):
-    assert {"val": value} == json_or_yaml_load(f"val: {value}")
-
-
-@skip_if_no_pyyaml
-@pytest.mark.parametrize("value", ["+0755", "0_755"])
-def test_yaml_implicit_octal_disabled_rejected(parser, value):
+@pytest.mark.parametrize("value", ["0755", "-010", "+0755", "0_755", "08"])
+def test_yaml_leading_zeros_not_a_number(parser, value):
     parser.add_argument("--val", type=int)
-    with pytest.raises(ArgumentError):
-        parser.parse_string(f"val: {value}")
-    with pytest.raises(ArgumentError):
+    parser.add_argument("--any", type=Any)
+    parser.add_argument("--union", type=Union[int, str])
+    for name in ["any", "union"]:
+        cfg = parser.parse_args([f"--{name}={value}"])
+        assert cfg[name] == value
+        assert parser.parse_string(f"{name}: {value}")[name] == value
+        assert parser.parse_string(parser.dump(cfg))[name] == value
+    with pytest.raises(ArgumentError, match="Expected type: int. Got value: "):
         parser.parse_args([f"--val={value}"])
-
-
-@skip_if_no_pyyaml
-def test_yaml_implicit_octal_disabled_key():
-    assert {"0755": "x"} == json_or_yaml_load("0755: x")
+    with pytest.raises(ArgumentError, match="Expected type: int. Got value: "):
+        parser.parse_string(f"val: {value}")
 
 
 @skip_if_no_pyyaml

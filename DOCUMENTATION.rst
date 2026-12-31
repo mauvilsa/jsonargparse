@@ -1379,12 +1379,10 @@ hierarchy of the arguments (see :ref:`nested-namespaces`) defines the structure
 expected in these files. The default ``parser_mode`` is ``json_or_yaml``, which
 parses as JSON and, if that fails, as YAML. YAML requires the ``yaml`` extra,
 see :ref:`installation`, so without it only JSON is accepted. As in YAML 1.2,
-timestamps and base 60 numbers, e.g. ``10:30``, are loaded as strings, and so are
-numbers with a leading zero, e.g. ``0755``, which is this parser's own choice and
-not a YAML 1.2 rule, since YAML 1.1 read them as octal and the YAML 1.2 core
-schema reads them as decimal integers, strings being what keep a config file
-value equal to the same value on the command line. To
-change the mode, use the ``parser_mode`` parameter of the parser, e.g.
+timestamps and base 60 numbers, e.g. ``10:30``, are loaded as strings, and
+octals are written as ``0o755``. Numbers with leading zeros, e.g. ``0755``, are
+also loaded as strings, so they are not valid for an ``int``. To change the
+mode, use the ``parser_mode`` parameter of the parser, e.g.
 ``ArgumentParser(parser_mode="json")``.
 
 With the ``extension_or_`` prefix, e.g. ``parser_mode="extension_or_yaml"``,
@@ -3829,6 +3827,14 @@ globally, which also applies to parsers created by other code:
 Without changing Python code, the same is achieved by setting the environment
 variable ``JSONARGPARSE_ALLOW_ABBREV=true``. Neither applies to parsers given
 ``allow_abbrev`` explicitly.
+
+Leading zeros in numbers
+------------------------
+
+In argparse, ``type=int`` ignores leading zeros, e.g. ``0755`` is parsed as
+``755``. Since in other contexts a leading zero means octal, in jsonargparse
+``int`` and ``float`` don't accept integers with leading zeros. Octals are
+written as ``0o755``, see :ref:`configuration-files`.
 
 User defined types
 ------------------

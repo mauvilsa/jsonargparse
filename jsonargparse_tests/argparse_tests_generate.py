@@ -82,6 +82,11 @@ class TestCategories:
         ],
     }
 
+    # Single cases to remove from the successes of a class, because they are intentional deviations
+    REMOVED_SUCCESSES: Dict[str, List[str]] = {
+        "TestOptionalsChoices": ["-g 03"],  # int with leading zeros
+    }
+
     # Category B: Implementation-specific Tests
     # Tests that rely on argparse internals or specific implementation details
     IMPLEMENTATION_SPECIFIC: Dict[str, List[str]] = {
@@ -327,8 +332,19 @@ class ArgparseTestTransformer(ast.NodeTransformer):
             decorator = ast.parse(f"mark_methods({marker_name}, {names!r}, {prefixes!r})", mode="eval").body
             node.decorator_list.append(decorator)
 
+        if node.name in TestCategories.REMOVED_SUCCESSES:
+            self.remove_successes(node, TestCategories.REMOVED_SUCCESSES[node.name])
+
         # Continue visiting child nodes
         return self.generic_visit(node)
+
+    def remove_successes(self, node: ast.ClassDef, cases: List[str]) -> None:
+        """Remove cases, given by their arguments string, from the successes list of a class."""
+        for stmt in node.body:
+            if isinstance(stmt, ast.Assign) and ast.unparse(stmt.targets[0]) == "successes":
+                # each element is a tuple (arguments string, expected namespace)
+                stmt.value.elts = [case for case in stmt.value.elts if case.elts[0].value not in cases]  # type: ignore[attr-defined]
+        self.marked_tests["not_supported:removed_successes"].extend(f"{node.name} {case!r}" for case in cases)
 
     def visit_FunctionDef(self, node: ast.FunctionDef) -> Any:
         """Count function definitions for reporting."""
