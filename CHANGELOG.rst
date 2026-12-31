@@ -18,7 +18,8 @@ Fixed
 ^^^^^
 - Environment variables for ``action="count"`` arguments were left as strings,
   which failed with ``can only concatenate str (not "int") to str`` when the
-  flag was also given in the command line.
+  flag was also given in the command line (`#1093
+  <https://github.com/mauvilsa/jsonargparse/pull/1093>`__).
 
 
 v5.0.0 (2026-12-31)
