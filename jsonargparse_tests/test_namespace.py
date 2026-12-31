@@ -6,7 +6,7 @@ import platform
 import pytest
 
 from jsonargparse import Namespace
-from jsonargparse._namespace import NSKeyError, meta_keys
+from jsonargparse._namespace import NSKeyError, get_value_and_parent, meta_keys
 
 skip_if_no_setattr_insertion_order = pytest.mark.skipif(
     platform.python_implementation() != "CPython",
@@ -101,6 +101,31 @@ def test_nested_dict_missing_clashing_key():
     ns = Namespace(d={"a": 1})
     assert "d.items" not in ns
     assert ns.get("d.items") is None
+
+
+def test_nested_dict_read_contains_pop_del():
+    ns = Namespace(d={"a": 1, "items": 2, "get": {"b": 3}})
+    assert "d.a" in ns
+    assert "d.items" in ns
+    assert "d.get.b" in ns
+    assert "d.missing" not in ns
+    assert ns["d.a"] == 1
+    assert ns["d.items"] == 2
+    assert ns["d.get.b"] == 3
+    assert ns.get("d.a") == 1
+    assert ns.get("d.items") == 2
+    assert ns.get("d.missing", "fallback") == "fallback"
+    assert ns.pop("d.missing", "fallback") == "fallback"
+    assert ns.pop("d.items") == 2
+    assert "d.items" not in ns
+    del ns["d.a"]
+    assert "d.a" not in ns
+    with pytest.raises(NSKeyError):
+        get_value_and_parent(ns, "d.get.b")
+    del ns["d.get.b"]
+    assert ns["d"] == {"get": {}}
+    with pytest.raises(NSKeyError):
+        del ns["missing.key"]
 
 
 @pytest.mark.parametrize("key", [None, True, False, 1, 2.3])
