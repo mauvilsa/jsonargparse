@@ -1,4 +1,4 @@
-"""Without ``from __future__ import annotations``, so that annotations are not strings."""
+"""Must not have ``from __future__ import annotations``, so that ``None`` annotations are not strings."""
 
 from typing import Protocol
 

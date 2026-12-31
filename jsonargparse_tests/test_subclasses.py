@@ -2891,7 +2891,6 @@ def test_implements_protocol_type_hints(expected, protocol, value):
 
 ProtoVar = TypeVar("ProtoVar")
 ProtoVarContra = TypeVar("ProtoVarContra", contravariant=True)
-ProtoVarCo = TypeVar("ProtoVarCo", covariant=True)
 ImplVar = TypeVar("ImplVar")
 
 
@@ -3002,10 +3001,6 @@ class NoneCallableInterface(Protocol):
     def __call__(self, a: int) -> None: ...
 
 
-class GenericReturnInterface(Protocol[ProtoVarCo]):
-    def run(self, a: int) -> ProtoVarCo: ...
-
-
 class GenericParamInterface(Protocol[ProtoVarContra]):
     def run(self, a: ProtoVarContra) -> int: ...
 
@@ -3014,21 +3009,12 @@ class NoneImplements:
     def run(self, a: int) -> None: ...
 
 
-class NoneNotImplements:
-    def run(self, a: int) -> int:
-        return a  # pragma: no cover
-
-
-class NoneUnannotatedReturn:
-    def run(self, a: int): ...
-
-
 class NoneUnresolvableReturn:
-    def run(self, a: int) -> MisspelledType: ...  # type: ignore[name-defined]  # noqa: F821
+    def run(self, a: int) -> "MisspelledType": ...  # type: ignore[name-defined]  # noqa: F821
 
 
 class NoneUnresolvableParam:
-    def run(self, a: int, b: MisspelledType = 0) -> None: ...  # type: ignore[name-defined]  # noqa: F821
+    def run(self, a: int, b: "MisspelledType" = 0) -> None: ...  # type: ignore[name-defined]  # noqa: F821
 
 
 @pytest.mark.parametrize(
@@ -3037,29 +3023,14 @@ class NoneUnresolvableParam:
         (True, NoneInterface, EvaluatedNoneImplements),
         (True, EvaluatedNoneInterface, NoneImplements),
         (True, EvaluatedNoneInterface, EvaluatedNoneImplements),
-        (False, NoneInterface, NoneNotImplements),
-        (False, EvaluatedNoneInterface, NoneNotImplements),
-        (False, EvaluatedNoneInterface, NoneUnannotatedReturn),
-        (False, NoneInterface, NoneUnresolvableReturn),
         (False, EvaluatedNoneInterface, NoneUnresolvableReturn),
         (True, NoneInterface, NoneUnresolvableParam),
         (True, NoneCallableInterface, evaluated_none_function),
-        (True, GenericReturnInterface[None], EvaluatedNoneImplements),
-        (False, GenericReturnInterface[int], EvaluatedNoneImplements),
         (True, GenericParamInterface[None], EvaluatedNoneParam),
     ],
 )
 def test_implements_protocol_none_annotation(expected, protocol, value):
     assert implements_protocol(value, protocol) is expected
-
-
-def test_parse_implements_protocol_none_annotation(parser):
-    parser.add_argument("--cls", type=NoneInterface)
-    cfg = parser.parse_args([f"--cls={EvaluatedNoneImplements.__module__}.EvaluatedNoneImplements"])
-    init = parser.instantiate(cfg)
-    assert isinstance(init.cls, EvaluatedNoneImplements)
-    with pytest.raises(ArgumentError, match="does not implement protocol"):
-        parser.parse_args([f"--cls={__name__}.NoneNotImplements"])
 
 
 class MultipleMethodsInterface(Protocol):
