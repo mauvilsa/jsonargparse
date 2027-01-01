@@ -3012,6 +3012,26 @@ def is_signature_default(sources: dict[str, ValueSource], key: str) -> bool:
     return bool(key_sources) and all(source.signature for source in key_sources)
 
 
+def add_extended_defaults(parser, prev_init_args, init_args):
+    """Adds to prev_init_args the list and dict defaults that init_args appends to or sets an item of.
+
+    Without them, e.g. right after a change of class_path, only the given items would be kept.
+    """
+    given = [init_args.key] if isinstance(init_args, NestedArg) else init_args.keys(branches=True, nested=False)
+    extended = [
+        key.removesuffix("+") if key.endswith("+") else key.split(".")[0] for key in given if "+" in key or "." in key
+    ]
+    for dest in extended:
+        action = find_action(parser, dest)
+        if action is None or action.dest != dest or (prev_init_args is not None and dest in prev_init_args):
+            continue
+        default = action.default
+        if isinstance(default, (list, dict)) and not is_subclass_spec(default):
+            prev_init_args = Namespace() if prev_init_args is None else prev_init_args.clone()
+            prev_init_args[dest] = deepcopy(default)
+    return prev_init_args
+
+
 def adapt_class_type(
     value,
     serialize,
@@ -3079,6 +3099,8 @@ def adapt_class_type(
         return instantiator()
 
     prev_init_args = prev_val.get("init_args") if isinstance(prev_val, Namespace) else None
+    if not serialize and parse_kwargs.get().get("defaults", True):
+        prev_init_args = add_extended_defaults(parser, prev_init_args, init_args)
 
     if isinstance(init_args, NestedArg):
         # the value as given, since the loaded one as str can be different, e.g. None instead of null
