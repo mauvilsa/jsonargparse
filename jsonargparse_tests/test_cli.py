@@ -133,7 +133,12 @@ def test_callable_instance():
 
 
 def cmd1(a1: int):
-    """Description of cmd1"""
+    """Description of cmd1
+    Warning: this command deletes the original.
+
+    Args:
+        a1: Number of files.
+    """
     return a1
 
 
@@ -169,6 +174,23 @@ def test_multiple_functions_main_help():
 def test_multiple_functions_subcommand_help():
     out = get_cli_stdout([cmd1, cmd2], args=["cmd2", "--help"])
     assert "--a2 A2" in out
+
+
+@skip_if_docstring_parser_unavailable
+def test_cli_docstring_description():
+    warning = "Warning: this command deletes the original."
+    assert warning not in get_cli_stdout(cmd1, args=["--help"])
+    kwargs = {"docstring_description": lambda doc: doc.description}
+    assert warning in get_cli_stdout(cmd1, args=["--help"], **kwargs)
+    assert warning not in get_cli_stdout(cmd1, args=["--help"], description="Custom help", **kwargs)
+    commands = {"files": {"delete": cmd1}}
+    summary = get_cli_stdout(commands, args=["files", "--help"], **kwargs)
+    assert "Description of cmd1" in summary
+    assert warning not in summary
+    details = get_cli_stdout(commands, args=["files", "delete", "--help"], **kwargs)
+    assert "Description of cmd1" in details
+    assert warning in details
+    assert "Args:" not in details
 
 
 def function_with_config_param_in_list(p1: int = 1, config: dict = {}):
@@ -216,8 +238,18 @@ class Class1:
         self.i1 = i1
 
     def method1(self, m1: int):
-        """Description of method1"""
+        """Description of method1
+
+        Additional method details.
+        """
         return self.i1, m1
+
+
+@skip_if_docstring_parser_unavailable
+def test_cli_method_docstring_description():
+    kwargs = {"docstring_description": lambda doc: doc.description}
+    assert "Additional method details" not in get_cli_stdout(Class1, args=["--help"], **kwargs)
+    assert "Additional method details" in get_cli_stdout(Class1, args=["x", "method1", "--help"], **kwargs)
 
 
 def test_single_class_return():

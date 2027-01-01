@@ -351,7 +351,7 @@ def parse_docs(component, parent, logger):
     return docs
 
 
-def get_doc_short_description(function_or_class, method_name=None, logger=None):
+def get_component_docstring(function_or_class, method_name=None, logger=None):
     from ._common import get_generic_origin, get_partial_method
 
     function_or_class = get_generic_origin(function_or_class)  # e.g. Strategy[int] documented by Strategy
@@ -361,20 +361,23 @@ def get_doc_short_description(function_or_class, method_name=None, logger=None):
             for cls in get_mro_doc_sources(function_or_class)[::-1]:
                 docstring = parse_docstring(cls, params=False, logger=logger)
                 if docstring and docstring.short_description:
-                    return docstring.short_description
+                    return docstring
                 init = cls.__dict__.get("__init__")
                 if init is not None and not get_partial_method(init):
                     # the class defines its own constructor, so base classes don't describe it
                     docstring = parse_docstring(init, params=False, logger=logger)
-                    return docstring.short_description if docstring else None
+                    return docstring
             return None
         component = function_or_class
         if inspect.isclass(function_or_class):
             component = getattr(function_or_class, method_name)
-        docstring = parse_docstring(component, params=False, logger=logger)
-        if docstring:
-            return docstring.short_description
+        return parse_docstring(component, params=False, logger=logger)
     return None
+
+
+def get_doc_short_description(function_or_class, method_name=None, logger=None):
+    docstring = get_component_docstring(function_or_class, method_name, logger)
+    return docstring.short_description if docstring else None
 
 
 def get_omegaconf_loader(mode):

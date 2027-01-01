@@ -15,7 +15,7 @@ from ._instantiation import (
     validate_instantiators,
 )
 from ._namespace import Namespace, dict_to_namespace
-from ._optionals import get_doc_short_description
+from ._optionals import get_component_docstring
 from ._signatures import FailUntyped
 from ._util import capture_parser, default_config_option_help
 
@@ -37,6 +37,7 @@ def auto_cli(
     fail_untyped: FailUntyped = True,
     parser_class: type[ArgumentParser] = ArgumentParser,
     *,
+    docstring_description: Callable[[Any], str | None] | None = None,
     instantiators: InstantiatorsType | None = None,
     **kwargs,
 ):
@@ -64,6 +65,9 @@ def auto_cli(
         fail_untyped: Whether to raise an exception for parameters that don't have a type:
             True for the required ones, "all" for all of them, False for none.
         parser_class: The :class:`ArgumentParser` subclass to use.
+        docstring_description: Function receiving a parsed docstring_parser.Docstring and returning
+            the component help description. Defaults to the short description. To include details, use
+            lambda doc: doc.description. Subcommand listings use the short description.
         instantiators: Custom instantiators, see :meth:`.ArgumentParser.instantiate`.
         **kwargs: Used to instantiate :class:`.ArgumentParser`.
 
@@ -96,7 +100,9 @@ def auto_cli(
         parser.add_argument("--config", action=ActionConfigFile, help=config_help)
 
     if not isinstance(components, (list, dict)):
-        _add_component_to_parser(components, parser, as_positional, return_instance, fail_untyped, config_help)
+        _add_component_to_parser(
+            components, parser, as_positional, return_instance, fail_untyped, config_help, docstring_description
+        )
         if set_defaults is not None:
             parser.set_defaults(set_defaults)
         cfg = parser.parse_args(args)
@@ -107,7 +113,9 @@ def auto_cli(
     elif isinstance(components, list):
         components = {c.__name__: c for c in components}
 
-    _add_subcommands(components, parser, config_help, as_positional, return_instance, fail_untyped)
+    _add_subcommands(
+        components, parser, config_help, as_positional, return_instance, fail_untyped, docstring_description
+    )
 
     if set_defaults is not None:
         parser.set_defaults(set_defaults)
@@ -139,13 +147,14 @@ def auto_parser(*args, **kwargs) -> ArgumentParser:
     return capture_parser(lambda: auto_cli(*args, **kwargs))
 
 
-def get_help_str(component, logger):
+def get_help_strings(component, logger, docstring_description):
     if isinstance(component, dict):
-        return component.get("_help")
-    help_str = get_doc_short_description(component, logger=logger)
-    if not help_str:
-        help_str = str(component)
-    return help_str
+        help_str = component.get("_help")
+        return help_str, help_str
+    doc = get_component_docstring(component, logger=logger)
+    summary = (doc and doc.short_description) or str(component)
+    description = docstring_description(doc) if doc and docstring_description else None
+    return summary, description or summary
 
 
 def _add_subcommands(
@@ -155,21 +164,24 @@ def _add_subcommands(
     as_positional: bool,
     return_instance: bool,
     fail_untyped: FailUntyped,
+    docstring_description: Callable[[Any], str | None] | None,
 ) -> None:
     subcommands = parser.add_subcommands(required=True)
     for name, component in components.items():
         if name == "_help":
             continue
-        description = get_help_str(component, parser.logger)
+        summary, description = get_help_strings(component, parser.logger, docstring_description)
         subparser = type(parser)(description=description)
         if isinstance(component, dict) or not has_parameter(component, "config"):
             subparser.add_argument("--config", action=ActionConfigFile, help=config_help)
-        subcommands.add_subcommand(name, subparser, help=description)
+        subcommands.add_subcommand(name, subparser, help=summary)
         if isinstance(component, dict):
-            _add_subcommands(component, subparser, config_help, as_positional, return_instance, fail_untyped)
+            _add_subcommands(
+                component, subparser, config_help, as_positional, return_instance, fail_untyped, docstring_description
+            )
         else:
             added_args = _add_component_to_parser(
-                component, subparser, as_positional, return_instance, fail_untyped, config_help
+                component, subparser, as_positional, return_instance, fail_untyped, config_help, docstring_description
             )
             if not added_args:
                 remove_actions(subparser, (ActionConfigFile, _ActionPrintConfig))
@@ -186,6 +198,7 @@ def _add_component_to_parser(
     return_instance: bool,
     fail_untyped: FailUntyped,
     config_help: str,
+    docstring_description: Callable[[Any], str | None] | None,
 ):
     kwargs: dict = {"as_positional": as_positional, "fail_untyped": fail_untyped, "sub_configs": True}
     if inspect.isclass(component):
@@ -195,13 +208,15 @@ def _add_component_to_parser(
         if return_instance or not class_methods:
             added_args = parser.add_class_arguments(component, as_group=False, **kwargs)
             if not parser.description:
-                parser.description = get_help_str(component, parser.logger)
+                _, parser.description = get_help_strings(component, parser.logger, docstring_description)
             return added_args
+        if docstring_description and not parser.description:
+            _, parser.description = get_help_strings(component, parser.logger, docstring_description)
         added_args = parser.add_class_arguments(component, **kwargs)
         subcommands = parser.add_subcommands(required=True)
         for method in class_methods:
             method_object = getattr(component, method)
-            description = get_help_str(method_object, parser.logger)
+            summary, description = get_help_strings(method_object, parser.logger, docstring_description)
             subparser = type(parser)(description=description)
             if not isinstance(method_object, property):
                 if not has_parameter(method_object, "config"):
@@ -210,11 +225,11 @@ def _add_component_to_parser(
                 added_args += [f"{method}.{a}" for a in added_subargs]
                 if not added_subargs:
                     remove_actions(subparser, (ActionConfigFile, _ActionPrintConfig))
-            subcommands.add_subcommand(method, subparser, help=get_help_str(method_object, parser.logger))
+            subcommands.add_subcommand(method, subparser, help=summary)
     else:
         added_args = parser.add_function_arguments(component, as_group=False, **kwargs)
         if not parser.description:
-            parser.description = get_help_str(component, parser.logger)
+            _, parser.description = get_help_strings(component, parser.logger, docstring_description)
     return added_args
 
 
