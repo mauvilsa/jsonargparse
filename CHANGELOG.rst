@@ -11,6 +11,15 @@ The semantic versioning only considers the public API as described in
 :ref:`api-ref`. Components not mentioned in :ref:`api-ref` or different import
 paths are considered internals and can change in minor and patch releases.
 
+v5.0.1 (unreleased)
+-------------------
+
+Fixed
+^^^^^
+- Parsing took time quadratic in the number of options of a parser, e.g. about
+  1.4 seconds for 1600 options (`#1095
+  <https://github.com/mauvilsa/jsonargparse/pull/1095>`__).
+
 
 v5.0.0 (2026-12-31)
 -------------------
