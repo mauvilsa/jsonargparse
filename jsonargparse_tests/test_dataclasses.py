@@ -4,6 +4,7 @@ import abc
 import dataclasses
 import json
 import sys
+from enum import Enum
 from importlib import import_module
 from typing import Any, Dict, Final, Generic, List, Optional, Tuple, TypeVar, Union
 from unittest.mock import patch
@@ -26,6 +27,7 @@ from jsonargparse._optionals import (
 )
 from jsonargparse._signatures import convert_to_dict
 from jsonargparse._subcommands import find_action
+from jsonargparse._util import JsonargparseWarning
 from jsonargparse.typing import PositiveFloat, PositiveInt, restricted_number_type
 from jsonargparse_tests.conftest import (
     Doc,
@@ -952,6 +954,49 @@ def test_dataclass_default_instance_with_containers_of_instances(parser):
     cfg = parser.parse_args([])
     assert cfg.d.tup == (Namespace(a=3),)
     assert json_or_yaml_load(parser.dump(cfg)) == {"d": {"tup": [{"a": 3}], "mapping": {"k": {"a": 4}}}}
+
+
+class InstanceEnum(Enum):
+    A = 1
+    B = 2
+
+
+@dataclasses.dataclass
+class NestedInstance:
+    enum: InstanceEnum = InstanceEnum.A
+    slots: SlotsData = SlotsData(a=2)
+
+
+importable_instance = SlotsData(a=5)
+
+
+@pytest.mark.parametrize(
+    ["typehint", "default", "expected"],
+    [
+        (List[SlotsData], [SlotsData(a=3)], [{"a": 3}]),
+        (Optional[List[SlotsData]], [SlotsData(a=3)], [{"a": 3}]),
+        (Dict[str, SlotsData], {"k": SlotsData(a=3)}, {"k": {"a": 3}}),
+        (Tuple[int, SlotsData], (1, SlotsData(a=3)), [1, {"a": 3}]),
+        (List[NestedInstance], [NestedInstance(enum=InstanceEnum.B)], [{"enum": "B", "slots": {"a": 2}}]),
+        (List[SlotsData], [importable_instance], [f"{__name__}.importable_instance"]),
+    ],
+)
+def test_dump_default_container_of_dataclass_instances(parser, typehint, default, expected):
+    parser.add_argument("--val", type=typehint, default=default)
+    dump = parser.dump(parser.parse_args([]))
+    assert json_or_yaml_load(dump) == {"val": expected}
+    assert parser.instantiate(parser.parse_string(dump)).val == default
+
+
+@dataclasses.dataclass
+class NestedInstanceChild(NestedInstance):
+    extra: int = 1
+
+
+def test_dump_default_list_of_dataclass_child_instances(parser):
+    parser.add_argument("--val", type=List[NestedInstance], default=[NestedInstanceChild()])
+    with pytest.warns(JsonargparseWarning, match="Unable to serialize instance NestedInstanceChild"):
+        parser.dump(parser.parse_args([]))
 
 
 def test_dataclass_default_instance_with_slots(parser):

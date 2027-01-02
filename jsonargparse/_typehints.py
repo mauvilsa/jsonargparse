@@ -2128,7 +2128,7 @@ def adapt_typehints(
     elif inspect.isclass(typehint_origin):
         if is_instance_or_supports_protocol(val, typehint):
             if serialize:
-                val = serialize_as_import_path(val)
+                val = serialize_instance(val, typehint, adapt_kwargs)
             return val
         if serialize and isinstance(val, str):
             return val
@@ -3571,6 +3571,23 @@ def serialize_as_import_path(val):
         val = f"Unable to serialize instance {val}"
         warning(val)
         return val
+
+
+def serialize_instance(val, typehint, adapt_kwargs: dict):
+    """Serializes an instance as its import path, or the init values if dataclass-like and not importable."""
+    from ._signatures import convert_to_dict, is_convertible_to_dict
+
+    with suppress(ValueError):
+        return object_path_serializer(val)
+    val_type = type(val)
+    # a type for which subclasses are disabled has no class_path, so its values are only valid for that same type
+    is_same_type = val_type is get_generic_origin(typehint)
+    subclasses_enabled = not (is_subclasses_disabled(typehint) or is_subclasses_disabled(val_type))
+    if is_convertible_to_dict(val_type) and (is_same_type or subclasses_enabled):
+        with suppress(ValueError):
+            parsed = adapt_typehints(convert_to_dict(val), typehint, **{**adapt_kwargs, "serialize": False})
+            return adapt_typehints(parsed, typehint, **adapt_kwargs)
+    return serialize_as_import_path(val)
 
 
 def typehint_from_value(val):
