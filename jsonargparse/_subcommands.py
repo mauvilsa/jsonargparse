@@ -30,19 +30,42 @@ def is_branch_key(parser, key: str) -> bool:
     return False
 
 
+def index_actions(parser: ArgumentParser | ActionsContainer) -> tuple[list[ArgparseAction], dict]:
+    """Returns the subcommands actions of a parser, and for each key the actions that accept it, in parser order."""
+    actions = filter_non_parsing_actions(parser._actions)
+    key_actions: dict[str, list[ArgparseAction]] = {}
+    for action in actions:
+        option_keys = [o[2:] for o in action.option_strings if o.startswith("--")]
+        for key in {action.dest, *option_keys, *getattr(action, "config_keys", ())}:
+            key_actions.setdefault(key, []).append(action)
+    return [a for a in actions if isinstance(a, ActionSubCommands)], key_actions
+
+
 def find_action_and_subcommand(
     parser: ArgumentParser | ActionsContainer,
     dest: str,
     exclude: type[ArgparseAction] | tuple[type[ArgparseAction], ...] | None = None,
+    indexes: dict | None = None,
 ) -> tuple[ArgparseAction | None, str | None]:
-    """Finds an action in a parser given its destination key."""
-    actions = filter_non_parsing_actions(parser._actions)
+    """Finds an action in a parser given its destination key.
+
+    For many lookups, give in all calls the same ``indexes``, initially an empty dict, so that the actions of each
+    parser are only scanned once. It is not updated if actions change, so don't keep it after the lookups.
+    """
+    if indexes is None:
+        actions = subcommands_actions = filter_non_parsing_actions(parser._actions)
+    else:
+        if parser not in indexes:
+            indexes[parser] = index_actions(parser)
+        subcommands_actions, key_actions = indexes[parser]
+        actions = key_actions.get(dest, [])
     if exclude is not None:
         actions = [a for a in actions if not isinstance(a, exclude)]
+        subcommands_actions = [a for a in subcommands_actions if not isinstance(a, exclude)]
 
     # Subcommand names should take precedence over option-string fallback
     # (e.g. subcommand "info" vs option "--info").
-    for action in actions:
+    for action in subcommands_actions:
         if not isinstance(action, ActionSubCommands):
             continue
         if dest in action._name_parser_map:
@@ -51,7 +74,7 @@ def find_action_and_subcommand(
         if root_dest in action._name_parser_map:
             subcommand, subdest = split_key_root(dest)
             subparser = action._name_parser_map[subcommand]
-            subaction, subsubcommand = find_action_and_subcommand(subparser, subdest, exclude=exclude)
+            subaction, subsubcommand = find_action_and_subcommand(subparser, subdest, exclude=exclude, indexes=indexes)
             if subsubcommand is not None:
                 subcommand += "." + subsubcommand
             return subaction, subcommand

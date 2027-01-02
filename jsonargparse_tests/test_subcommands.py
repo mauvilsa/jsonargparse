@@ -524,6 +524,30 @@ def test_subcommand_name_collision_with_option_string(parser, subparser):
     assert "log_level" not in cfg
 
 
+@pytest.mark.parametrize("in_subcommand", [False, True])
+def test_parse_without_scanning_all_actions_for_each_key(in_subcommand):
+    # The actions of a parser should be scanned once per parsing step, not for each key, since there can be many.
+    from jsonargparse._actions import filter_non_parsing_actions
+
+    counts = {}
+    for size in [10, 20]:
+        options_parser = parser = ArgumentParser(exit_on_error=False)
+        config = expected = {f"op{num}": num for num in range(size)}
+        for key in config:
+            options_parser.add_argument(f"--{key}", type=int, default=0)
+        if in_subcommand:
+            parser = ArgumentParser(exit_on_error=False)
+            parser.add_subcommands().add_subcommand("sub", options_parser)
+            config = {"sub": config}
+            expected = {"subcommand": "sub", **config}
+        with patch(
+            "jsonargparse._subcommands.filter_non_parsing_actions", side_effect=filter_non_parsing_actions
+        ) as filter_mock:
+            assert parser.parse_object(config).as_dict() == expected
+        counts[size] = filter_mock.call_count
+    assert counts[10] == counts[20]
+
+
 def test_subsubcommands_parse_args(subtests):
     parser_s1_a = ArgumentParser(exit_on_error=False)
     parser_s1_a.add_argument("--os1a", default="os1a_def")

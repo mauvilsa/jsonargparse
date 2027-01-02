@@ -1422,7 +1422,9 @@ class ArgumentParser(ActionsContainer, argparse.ArgumentParser):
             return missing
 
         def check_values(cfg):
-            sorted_keys = {k: find_action(self, k) for k in get_non_meta_sorted_keys(cfg)}
+            indexes: dict = {}
+            keys = get_non_meta_sorted_keys(cfg)
+            sorted_keys = {k: find_action_and_subcommand(self, k, indexes=indexes)[0] for k in keys}
             for key, action in sorted_keys.items():
                 try:
                     parent_action = None
@@ -1600,12 +1602,13 @@ class ArgumentParser(ActionsContainer, argparse.ArgumentParser):
             prev_cfg = Namespace()
 
         config_keys: set[str] = set()
+        indexes: dict = {}
         num = 0
         with value_source_context(source):
             while num < len(keys):
                 key = keys[num]
                 exclude = _ActionConfigLoad if key in config_keys else None
-                action, subcommand = find_action_and_subcommand(self, key, exclude=exclude)
+                action, subcommand = find_action_and_subcommand(self, key, exclude=exclude, indexes=indexes)
 
                 if isinstance(action, ActionJsonnet):
                     ext_vars_key = action._ext_vars
