@@ -855,6 +855,20 @@ def test_error_shows_declared_type(parser, typehint, value, expected):
     assert expected in str(ctx.value)
 
 
+@pytest.mark.parametrize(
+    "typehint, value",
+    [
+        (Type[calendar.Calendar], "unknown_module.Name"),
+        (Type[calendar.Calendar], "calendar.Unknown"),
+        (List[Type[calendar.Calendar]], '["unknown_module.Name"]'),
+    ],
+)
+def test_type_import_error(parser, typehint, value):
+    parser.add_argument("--op", type=typehint)
+    with pytest.raises(ArgumentError, match="given as an import path: (No module|module 'calendar')"):
+        parser.parse_args([f"--op={value}"])
+
+
 def test_union_error_without_informative_subtype_errors(parser):
     parser.add_argument("--op", type=Optional[int])
     with pytest.raises(ArgumentError) as ctx:
