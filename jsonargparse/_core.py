@@ -707,6 +707,12 @@ class ArgumentParser(ActionsContainer, argparse.ArgumentParser):
                         env_val = False
                     else:
                         raise argparse.ArgumentError(action, invalid_env_var_bool_message(env_var, env_val))
+                elif isinstance(action, argparse._CountAction):
+                    try:
+                        env_val = int(env_val)
+                    except ValueError as ex:
+                        message = f"{env_var} environment variable expects an integer, got: {env_val!r}"
+                        raise argparse.ArgumentError(action, message) from ex
                 elif _is_action_value_list(action):
                     try:
                         list_env_val = load_value(env_val)
