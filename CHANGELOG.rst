@@ -12,6 +12,18 @@ The semantic versioning only considers the public API as described in
 paths are considered internals and can change in minor and patch releases.
 
 
+v5.0.1 (unreleased)
+-------------------
+
+Fixed
+^^^^^
+- ``auto_cli`` silently dropped a component's own ``config`` parameter when
+  calling a function, class ``__init__``, or method (using its default or
+  raising ``TypeError`` if required) because it popped ``"config"`` even when
+  no ``ActionConfigFile`` was added (`#1086
+  <https://github.com/mauvilsa/jsonargparse/pull/1086>`__).
+
+
 v5.0.0 (2026-12-31)
 -------------------
 

@@ -17,6 +17,7 @@ from ._instantiation import (
 from ._namespace import Namespace, dict_to_namespace
 from ._optionals import get_doc_short_description
 from ._signatures import FailUntyped
+from ._subcommands import find_action
 from ._util import capture_parser, default_config_option_help
 
 __all__ = ["auto_cli", "auto_parser"]
@@ -227,12 +228,16 @@ def _class_instantiator(component, scoped: tuple | None):
         return get_class_instantiator(component)
 
 
+def _pop_config_file(cfg: Namespace, parser: ArgumentParser) -> None:
+    if isinstance(find_action(parser, "config"), ActionConfigFile):
+        cfg.pop("config", None)
+
+
 def _run_component(component, cfg, parser, scoped: tuple | None):
-    cfg.pop("config", None)
+    _pop_config_file(cfg, parser)
     subcommand = cfg.pop("subcommand")
     if inspect.isclass(component) and subcommand:
         subcommand_cfg = cfg.pop(subcommand, {})
-        subcommand_cfg.pop("config", None)
         instantiator = _class_instantiator(component, scoped)
         component_obj = bind_call(instantiator, parser._call_layouts[None], _get_call_values(cfg))()
         if isinstance(getattr(component, subcommand), property):
@@ -240,6 +245,7 @@ def _run_component(component, cfg, parser, scoped: tuple | None):
         component = getattr(component_obj, subcommand)
         parser = parser._subcommands_action._name_parser_map[subcommand]
         cfg = subcommand_cfg
+        _pop_config_file(cfg, parser)
     args, kwargs = get_call_arguments(parser._call_layouts[None], _get_call_values(cfg), component)
     if inspect.iscoroutinefunction(component):
         return __import__("asyncio").run(component(*args, **kwargs))

@@ -107,9 +107,26 @@ def function_with_config_param(p1: int = 1, config: dict = {}):
     print(f"p1: {p1}, config: {config}")
 
 
+def function_with_required_config_param(config: str):
+    return config
+
+
+@dataclass
+class NestedConfigParam:
+    x: int = 1
+
+
+def function_with_dataclass_config_param(config: NestedConfigParam):
+    return config
+
+
 def test_single_function_with_config_parameter():
     out = get_cli_stdout(function_with_config_param, args=["--p1=2"])
     assert out.strip() == "p1: 2, config: {}"
+    out = get_cli_stdout(function_with_config_param, args=["--p1=2", '--config={"a": 1}'])
+    assert out.strip() == "p1: 2, config: {'a': 1}"
+    assert auto_cli(function_with_required_config_param, args=["hello"]) == "hello"
+    assert auto_cli(function_with_dataclass_config_param, args=["--config.x=5"]) == NestedConfigParam(x=5)
 
 
 # callable class tests
@@ -181,6 +198,11 @@ def test_function_in_list_with_config_parameter():
         args=["function_with_config_param_in_list", "--p1=4"],
     )
     assert result == "p1: 4, config: {}"
+    result = auto_cli(
+        [function_with_config_param_in_list, cmd1],
+        args=["function_with_config_param_in_list", "--p1=4", '--config={"a": 2}'],
+    )
+    assert result == "p1: 4, config: {'a': 2}"
 
 
 def conditionalA(foo: int = 1):
@@ -303,6 +325,8 @@ class MethodWithConfigParam:
 def test_method_with_config_parameter():
     out = get_cli_stdout(MethodWithConfigParam, args=["cmd"])
     assert out.strip() == "p1: 1, config: {}"
+    out = get_cli_stdout(MethodWithConfigParam, args=["cmd", '--config={"m": 3}'])
+    assert out.strip() == "p1: 1, config: {'m': 3}"
 
 
 class ClassWithConfigInitParam:
@@ -316,6 +340,10 @@ class ClassWithConfigInitParam:
 def test_single_class_with_config_init_parameter():
     out = get_cli_stdout(ClassWithConfigInitParam, args=["cmd", "--p1=3"])
     assert out.strip() == "p1: 3, config: {}"
+    out = get_cli_stdout(ClassWithConfigInitParam, args=['--config={"i": 1}', "cmd", "--p1=3"])
+    assert out.strip() == "p1: 3, config: {'i': 1}"
+    instance = auto_cli(ClassWithConfigInitParam, return_instance=True, args=['--config={"i": 2}'])
+    assert instance.config == {"i": 2}
 
 
 class WithProperty:
